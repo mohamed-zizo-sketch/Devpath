@@ -1,120 +1,51 @@
-# DEVPATH 🚀
-### Your Path to Developing Yourself — 12 Career Tracks, Curated Roadmaps & Full-Stack Platform
+# DevPath
 
-[![Node.js](https://img.shields.io/badge/Node.js-v18+-339933?logo=node.js&logoColor=white)](https://nodejs.org)
-[![Express](https://img.shields.io/badge/Express-Backend-000000?logo=express&logoColor=white)](https://expressjs.com)
-[![MySQL](https://img.shields.io/badge/MySQL-Database-4479A1?logo=mysql&logoColor=white)](https://www.mysql.com)
-[![JWT](https://img.shields.io/badge/JWT-Authentication-000000?logo=jsonwebtokens&logoColor=white)](https://jwt.io)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+نسخة تطوير مستقلة مبنية على إصدار ddce6f6 من مشروع Devpath. تقدر تفتح public/index.html مباشرة لتجربة المسارات كضيف. تسجيل الحسابات والتواصل ومزامنة التقدم تحتاج إلى تشغيل الخادم وقاعدة البيانات.
 
-DEVPATH is a modern, full-stack career platform designed to help learners and developers master in-demand technology fields through comprehensive 9-phase learning roadmaps, curated resources (English & Arabic), progress tracking, and interactive tools.
+## التشغيل المحلي
 
----
+استخدم Node.js 22 أو 24 داخل مجلد المشروع.
 
-## ✨ Features
+```sh
+npm ci
+npm test
+npm start
+```
 
-- **12 Comprehensive Career Tracks (108 Total Phases)**:
-  1. 🤖 **AI Engineering** — Python, ML Algorithms, Deep Learning, PyTorch, Transformers, MLOps.
-  2. 💻 **Full-Stack Development** — HTML/CSS/JS, React, Node.js, Express, SQL/NoSQL, Docker, CI/CD.
-  3. 📱 **Mobile App Development** — Flutter, React Native, Dart, State Management, Firebase, App Store publishing.
-  4. ☁️ **DevOps & Cloud Engineering** — Linux, Docker, Kubernetes, Terraform, AWS, GitHub Actions.
-  5. 🔒 **Cybersecurity & Ethical Hacking** — Network Defense, Linux Administration, Penetration Testing, Burp Suite.
-  6. 📊 **Data Analysis & BI** — Excel, SQL, Python (Pandas/NumPy), Power BI, Tableau, Storytelling.
-  7. 🎨 **UI/UX Design** — User Research, Wireframing, Figma Mastery, Design Systems, Prototyping.
-  8. 🎮 **Game Development** — Unity, Unreal Engine, C#, C++, 3D Math, Shaders, Physics Engines.
-  9. ⚡ **Embedded Systems & IoT** — C/C++, Microcontrollers (ARM Cortex/ESP32), RTOS, IoT Protocols.
-  10. ⛓️ **Blockchain & Web3** — Cryptography, Solidity, Smart Contracts, Ethereum, Hardhat, DeFi.
-  11. 🧠 **Machine Learning Engineering** — Advanced Statistics, Scikit-Learn, TensorFlow, Feature Engineering, Model Serving.
-  12. 🧪 **Software Quality Assurance (QA)** — Test Automation, Selenium, Cypress, Playwright, API Testing, Performance Testing.
+افتح http://localhost:3000. من غير قاعدة بيانات تقدر تجرب الواجهة كضيف. الاختبارات تستخدم PostgreSQL مؤقتًا في الذاكرة عبر PGlite، وتستبدل Google والبريد بمحاكاة. لم تُختبر بيئة MySQL أو رسائل SMTP أو Google الحقيقية أو النشر على Vercel.
 
-- **Authentication & Security Ecosystem**:
-  - Secure Registration & Sign In with password confirmation and live strength meter.
-  - **Email Verification** via 6-digit OTP code or direct magic token link with cooldown resend timer.
-  - Cryptographically secure **Forgot Password** and token-based **Password Reset** flow.
-  - User Profile settings with personal stats, completed phases tracking, and password changes.
+## الحفاظ على الحسابات
 
-- **Admin Management Portal (`/admin.html`)**:
-  - Live metric counters (registered users, submitted inquiries, completed phases).
-  - User database table with verification status badges and roles.
-  - Inquiries Inbox with one-click direct email reply (`mailto:`).
+1. اعرف مصدر البيانات الفعلي في إعدادات مشروع Vercel. خذ نسخة احتياطية مشفرة واختبر استعادتها في بيئة معزولة قبل أي تغيير. لا تستخدم قاعدة الإنتاج في Preview.
+2. جداول users وuser_progress وcontact_messages تظل بنفس الأسماء. على النسخة التجريبية شغّل ملف postgres.sql أو mysql.sql حسب المحرك مرة واحدة. الملفان يستخدمان CREATE TABLE IF NOT EXISTS فقط. يضيفان dp_tokens وdp_google. راجع بنية الجداول الحالية لو كانت مختلفة. حساب قاعدة البيانات المستخدم وقت التشغيل يحتاج صلاحيات قراءة وكتابة البيانات فقط.
+3. قارن أعداد المستخدمين والرسائل والتقدم قبل وبعد. اختبر حسابًا تجريبيًا قديمًا بمراحل مكتملة. راجع حسابات الإدارة وأعد تعيين كلمة مرور المسؤول الافتراضية عبر البريد قبل الإطلاق. كلمات مرور الإدارة الأقل من 12 حرفًا تحتاج إعادة تعيين. لا يوجد إنشاء تلقائي لمسؤول.
+4. الجلسات القديمة ستحتاج تسجيل دخول من جديد. حسابات SQL تحتفظ بالمعرفات وبكلمات المرور المشفرة بـ bcrypt. بيانات devpath_mock_db.json وحسابات المتصفح المحلية القديمة لم تُنقل ولا تُستخدم لإثبات الهوية. لو عليها مستخدمون فعليون، أوقف النشر لحين مراجعة الملكية وترحيلهم بشكل منفصل. لا ترفع ملفات البيانات أو .env إلى المستودع. لم نحذف أي بيانات محلية.
+5. مسارات الضيف تستخدم مفاتيح devpath_progress_ القديمة على نفس النطاق والمتصفح. تقدم الحساب مستقل. المفضلة على الجهاز. المسار ai هو Machine Learning Engineering والمسار mle هو MLOps. أرقام المراحل محفوظة، مع تحديث موضوعات الأمن السيبراني من المرحلة الخامسة إلى التاسعة للتركيز على الدفاع والاستجابة، والروابط القديمة لها صفحات تحويل. روابط التفعيل والاسترجاع القديمة تحتاج طلب رسالة جديدة.
+6. انشر المشروع كمجلد مستقل على Preview بعد ضبط الإعدادات. اختبر /api/me ومسارًا قديمًا وتسجيل الدخول واسترجاع الحساب والرسائل وربط Google والخروج. عند اعتماد الإصدار احتفظ بالنشر السابق للرجوع إليه وبالجداول المضافة من غير حذف. راجع أي عميل خارجي يستخدم API القديمة قبل الاستبدال لأن الواجهة الجديدة تستخدم جلسات cookies ومسارات مختلفة.
 
-- **Modern Glassmorphic UI**:
-  - Dark-mode aesthetic with custom animations, responsive layouts, and Font Awesome integration.
-  - Interactive 3D Vanta.NET canvas background on the landing page.
+## إعدادات الخادم
 
----
+انسخ .env.example إلى .env محليًا أو استخدم Environment Variables في Vercel. اضبط APP_ORIGIN على النطاق الكامل دون شرطة أخيرة، مثل https://devpath-delta-flame.vercel.app للإنتاج فقط. استخدم DATABASE_URL أو POSTGRES_URL أو متغيرات DB_HOST وغيرها لـ MySQL. تحقق من شهادات TLS ولا تستخدم DB_LOCAL إلا محليًا. اضبط SMTP_URL وMAIL_FROM ببريد مرسل موثّق للتسجيل وإعادة التعيين. روابط البريد أحادية الاستخدام وتنتهي خلال 15 دقيقة. فعّل تحديد المعدل على مستوى Vercel أيضًا لأن حد الخادم المحلي مستقل لكل نسخة تشغيل.
 
-## 🛠️ Technology Stack
+## تفعيل Google لاحقًا
 
-- **Frontend**: HTML5, Modern CSS3 (CSS Variables, Flexbox, CSS Grid), JavaScript (ES6+), Font Awesome, Three.js / Vanta.NET.
-- **Backend**: Node.js, Express.js.
-- **Database**: MySQL 8.0+ (with zero-config automatic in-memory fallback for instant local testing).
-- **Security & Auth**: JSON Web Tokens (JWT), Bcrypt password hashing, Crypto tokens for password reset and email verification.
+- من [Google Cloud](https://developers.google.com/identity/gsi/web/guides/get-google-api-clientid) اضبط شاشة الموافقة وعميل OAuth من نوع Web application. أضف النطاق إلى Authorized JavaScript origins دون مسار. استخدم http://localhost:3000 للتجربة المحلية واسم نطاق ثابت للتجربة المنشورة.
+- ضع المعرف العام في GOOGLE_CLIENT_ID وأعد تشغيل الخادم أو أعد النشر. لا يلزم Client Secret لهذا التدفق. الزر الرسمي يظهر عندما تتوفر الخدمة. الخادم [يتحقق من Google ID token](https://developers.google.com/identity/gsi/web/guides/verify-google-id-token) ويستخدم sub ومعه تحدٍّ أحادي الاستخدام.
+- صاحب الحساب الموجود يدخل بكلمة مروره أولًا، ثم يفتح Profile ويكتب كلمة المرور الحالية ويختار Google بنفس البريد. الحساب الجديد ببريد خارجي لا تديره Google يحتاج إثبات البريد أولًا. اختبر بحساب تجريبي جديد وآخر قديم.
 
----
+## المحتوى
 
-## 🚀 Getting Started
+عدّل public/data.js للمراحل الأصلية وpublic/catalog.js للتخصصات. لا تغيّر ترتيب مرحلة قديمة لأن التقدم محفوظ برقمها. مثال على الموارد الإضافية [دورة RAG من freeCodeCamp](https://www.youtube.com/watch?v=sVcwVQRHIc8). راجع ملف Video-Review.csv لمعرفة العناوين والقنوات. تم فحص بيانات 133 فيديو و5 قوائم تشغيل عبر YouTube oEmbed ومراجعة ملاءمتها للعناوين، دون مشاهدة الدورات كاملة أو فحص كل فيديو داخل القوائم. قد تختلف الإتاحة حسب البلد والوقت. الاختيار تحريري يراعي التخصص والمصدر والتطبيق العملي. الخطوط والأيقونات مرفقة مع ملفات الترخيص في public.
 
-### Prerequisites
-- [Node.js](https://nodejs.org/) (v16 or higher)
-- Optional: [MySQL](https://www.mysql.com/) (if not running, the application automatically uses in-memory mode)
 
-### Installation
 
-1. **Clone the repository**:
-   ```bash
-   git clone https://github.com/mohamed-zizo-sketch/Devpath.git
-   cd Devpath
-   ```
+## المشاريع والمتابعة
 
-2. **Install dependencies**:
-   ```bash
-   npm install
-   ```
+- في public/projects.js مشروع لكل تخصص وثلاث خطوات قابلة للتأشير. تمثل علامة الإنجاز إقرارًا من المتعلم. فتح فيديو وحده لا يعني إتمامه.
+- يتم حساب النسبة من الموارد المكتملة وخطوات المشروع، بالتساوي. تُحسب المرحلة القديمة المكتملة بكل مواردها حفاظًا على تقدم المتعلم. تظهر الخطوات الجديدة للمشروع غير مكتملة حتى يعلّمها المتعلم بنفسه. قد تعني التغييرات في مواد مرحلة سابقة أن المستخدم يحتاج مراجعة محتواها الجديد.
+- لا تحتاج النسخة إلى جدول إضافي فوق الإصدار السابق. يبقى رقم المرحلة كما هو. يُحفظ التقدم التفصيلي في user_progress باستخدام cp: قبل معرف المسار ومفتاح رقمي يساوي 100 × رقم المرحلة + ترتيب المورد بدءًا من 1. الرقم صفر مخصص للمشروع. لا تعِد ترتيب الموارد مستقبلاً إلا مع ترحيل مفاتيحها. استبعد معرفات cp: من أي تقارير خارجية تعد المراحل.
+- قائمة المشاريع في #projects، والتقدم في #learning، وصفحة المشروع مثل #path/vision/project. يمكن تعطيل الحركة من إعداد تقليل الحركة على الجهاز.
 
-3. **Configure Environment Variables**:
-   Copy `.env.example` to `.env`:
-   ```env
-   PORT=3000
-   DB_HOST=localhost
-   DB_USER=root
-   DB_PASSWORD=
-   DB_NAME=devpath_db
-   DB_PORT=3306
-   JWT_SECRET=devpath_secret_jwt_key_2026_super_secure
-   ADMIN_EMAIL=sci.mohamedabdelaziz01652@alexu.edu.eg
-   ```
+## Vercel release
 
-4. **Start the server**:
-   ```bash
-   node server.js
-   ```
-
-5. **Open in browser**:
-   Navigate to [http://localhost:3000](http://localhost:3000).
-
----
-
-## 🔑 Default Administrator Access
-
-- **Management URL**: `http://localhost:3000/admin.html`
-- **Admin Email**: `sci.mohamedabdelaziz01652@alexu.edu.eg`
-- **Default Password**: `admin123`
-
----
-
-## 🌐 Production Deployment
-
-Ready to deploy on Render or Railway with included configuration files:
-- `render.yaml`
-- `Dockerfile`
-- `DEPLOYMENT_GUIDE.md`
-
----
-
-## 👨‍💻 Author
-
-**Mohamed Abdelaziz**
-- 📧 Email: [sci.mohamedabdelaziz01652@alexu.edu.eg](mailto:sci.mohamedabdelaziz01652@alexu.edu.eg)
-- 💼 LinkedIn: [Mohamed Abdelaziz](https://www.linkedin.com/in/mohamed--zizo--)
-- 🐙 GitHub: [@mohamed-zizo-sketch](https://github.com/mohamed-zizo-sketch)
+Production serves public/ and uses the existing PostgreSQL connection. The build checks the original schema and counts in a repeatable-read transaction and only adds dp_google and dp_tokens. No seed scripts run. Preview serves guest learning and runs isolated tests with PGlite. Production password registration remains available with unverified status when SMTP is absent. Password reset via email requires SMTP. Google remains optional. Old sessions require a fresh login. The original root HTML and database seed scripts are not deployment inputs. Do not run those seed scripts.

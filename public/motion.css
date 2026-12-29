@@ -1,0 +1,499 @@
+[hidden] {
+  display: none !important;
+}
+.familyTitle,
+.familyTitle span,
+.familyTitle button,
+.checkpoint,
+#jump button,
+.projectLink,
+.subhead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.familyTitle {
+  margin: 29px 0 15px;
+  gap: 18px;
+}
+.familyTitle span,
+.subhead {
+  font: 750 20px Manrope;
+  letter-spacing: -0.03em;
+}
+.familyTitle i {
+  height: 1px;
+  flex: 1;
+  background: linear-gradient(90deg, #26344d, #192438);
+}
+.familyTitle svg:first-child {
+  color: var(--tone);
+}
+.familyTitle button {
+  color: #aebbd1;
+  font-size: 14px;
+  min-height: 44px;
+}
+.familyTitle button[aria-expanded="false"] svg {
+  transform: rotate(-90deg);
+}
+.mini {
+  height: 5px;
+  background: #263147;
+  overflow: hidden;
+  border-radius: 6px;
+  margin-bottom: 12px;
+}
+.mini span {
+  display: block;
+  background: var(--accent);
+  height: 100%;
+  transform-origin: left;
+}
+.roadGrid {
+  display: grid;
+  grid-template-columns: minmax(269px, 320px) minmax(0, 1fr);
+  gap: 38px;
+  align-items: start;
+  margin-top: 34px;
+}
+.overview {
+  position: sticky;
+  top: 16px;
+  text-align: center;
+  margin: 0;
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  padding: 23px;
+  scrollbar-width: thin;
+}
+.overview p,
+.phase small,
+.status {
+  font-size: 13px;
+  line-height: 1.6;
+}
+.overview p {
+  margin: 5px 0 0;
+}
+.overview .btn {
+  width: 100%;
+  margin: 15px 0 12px;
+}
+@property --pct {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 0%;
+}
+.ring {
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+  margin: 0 auto 14px;
+  background: conic-gradient(#54d8ff, #3578ff var(--pct), #23314b var(--pct));
+  display: grid;
+  place-items: center;
+  transition: --pct 0.55s ease;
+}
+.ring strong {
+  background: #0e1625;
+  border-radius: 50%;
+  width: 96px;
+  line-height: 96px;
+  font: 800 27px/96px Manrope;
+}
+#jump button,
+.projectLink {
+  font-size: 13px;
+  text-align: left;
+  width: 100%;
+  padding: 8px;
+  min-height: 44px;
+  border-radius: 7px;
+  line-height: 1.45;
+  color: #a7b7d1;
+}
+#jump button span {
+  flex: 1;
+}
+#jump button:hover,
+.projectLink:hover,
+#jump .current {
+  background: #172847;
+  color: #89c5ff;
+}
+#jump .finished,
+.complete .status,
+.tick[aria-pressed="true"] {
+  color: #6ce1c0;
+}
+.projectLink {
+  color: #adbdff;
+  border-top: 1px solid #27334b;
+  margin: 6px 0;
+}
+.subhead {
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.subhead:not(:first-of-type) {
+  margin-top: 24px;
+}
+.road details {
+  scroll-margin-top: 22px;
+  overflow: hidden;
+}
+.road details[open] {
+  background: linear-gradient(140deg, #111f36, #0d1524 60%);
+}
+.road details.current {
+  border-color: #3c74c2;
+}
+.road summary b {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  border-radius: 11px;
+  background: #1a3152;
+  font-size: 15px;
+}
+.road summary b svg {
+  margin: auto;
+}
+.road summary span {
+  line-height: 1.48;
+}
+.road .phase small,
+.road .status {
+  display: block;
+  padding: 0;
+  margin-top: 4px;
+  border: none;
+  background: none;
+  font-family: Inter;
+  font-weight: 450;
+  color: #9eaec7;
+  letter-spacing: 0;
+}
+.road .current .status {
+  color: #7abaff;
+}
+.road .complete .status {
+  color: #6ce1c0;
+}
+.road .complete b {
+  background: #143736;
+}
+.road .phase {
+  font-size: 15px;
+}
+.checkpoint {
+  border-top: 1px solid #253149;
+  min-height: 62px;
+  padding: 6px 0;
+  line-height: 1.5;
+  gap: 9px;
+}
+.tick {
+  margin: 0 !important;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+}
+.tick svg {
+  width: 21px;
+  height: 21px;
+  border-radius: 6px;
+  border: 1.5px solid #687fa1;
+  padding: 2px;
+  color: transparent;
+  stroke-width: 3;
+}
+.tick:hover svg {
+  border-color: #68b6ff;
+}
+.tick[aria-pressed="true"] svg {
+  color: #072e26;
+  background: #6ce1c0;
+  border-color: #6ce1c0;
+}
+.checkpoint a {
+  flex: 1;
+  border: none;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: #e3edff;
+}
+.checkpoint a:hover {
+  color: var(--blue);
+}
+.checkpoint a > svg:first-child {
+  color: var(--blue);
+}
+.checkpoint:has(.tick[aria-pressed="true"]) a {
+  color: #9aafc9;
+}
+.notice {
+  position: fixed;
+  bottom: 18px;
+  left: 50%;
+  transform: translate(-50%, 20px);
+  padding: 13px 20px;
+  background: #122743;
+  border: 1px solid #37629a;
+  color: white !important;
+  box-shadow: 0 8px 30px #0006;
+  opacity: 0;
+  pointer-events: none;
+  border-radius: 14px;
+  z-index: 5;
+  text-align: center;
+  font-size: 14px;
+  min-width: 204px;
+  transition:
+    opacity 0.22s,
+    transform 0.22s;
+}
+.notice.visible {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+@media (max-width: 960px) {
+  .roadGrid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .overview {
+    position: static;
+    max-height: none;
+  }
+  .overview #jump {
+    display: none;
+  }
+  .projectLink {
+    justify-content: center;
+  }
+  .road details {
+    scroll-margin-top: 12px;
+  }
+}
+@media (max-width: 760px) {
+  .familyTitle span {
+    font-size: 17px;
+  }
+  .familyTitle {
+    gap: 8px;
+    margin-top: 17px;
+  }
+  .familyTitle button {
+    font-size: 13px;
+  }
+  .road summary {
+    padding: 16px;
+    gap: 10px;
+  }
+  .road .phase {
+    padding: 0 14px 18px;
+    font-size: 14px;
+  }
+  .road h2 {
+    font-size: 27px;
+  }
+  .roadGrid {
+    margin-top: 22px;
+  }
+  .checkpoint {
+    gap: 2px;
+  }
+  .checkpoint a > svg:first-child {
+    display: none;
+  }
+  .overview {
+    padding: 16px;
+  }
+  .ring {
+    width: 86px;
+    height: 86px;
+  }
+  .ring strong {
+    width: 74px;
+    font-size: 21px;
+    line-height: 74px;
+  }
+  .familyTitle span svg {
+    width: 18px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes arrive {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  @keyframes fill {
+    from {
+      transform: scaleX(0);
+    }
+  }
+  @keyframes pop {
+    0% {
+      transform: scale(0.65);
+    }
+    60% {
+      transform: scale(1.2);
+    }
+    100% {
+      transform: scale(1);
+    }
+  }
+  @keyframes breathe {
+    0%,
+    100% {
+      filter: brightness(1);
+    }
+    50% {
+      filter: brightness(1.18) saturate(1.18);
+    }
+  }
+  @keyframes stream {
+    from {
+      stroke-dasharray: 0 300;
+    }
+    to {
+      stroke-dasharray: 300 300;
+    }
+  }
+  @keyframes shimmer {
+    from {
+      background-position: 0 50%;
+    }
+    to {
+      background-position: 100% 50%;
+    }
+  }
+  .hero .tag,
+  .hero h1,
+  .hero p,
+  .buttons,
+  .page,
+  .form,
+  dialog[open],
+  .family,
+  .phase,
+  nav.show,
+  .grid article {
+    animation: arrive 0.42s cubic-bezier(0.2, 0.75, 0.3, 1) backwards;
+  }
+  .hero h1 {
+    animation-delay: 60ms;
+  }
+  .hero p {
+    animation-delay: 125ms;
+  }
+  .buttons {
+    animation-delay: 180ms;
+  }
+  .hero em {
+    background-size: 125% 100%;
+    animation: shimmer 3s ease-in-out alternate 2;
+  }
+  #land {
+    animation: breathe 4s ease-in-out 1;
+  }
+  .grid article:nth-child(3n + 2) {
+    animation-delay: 0.055s;
+  }
+  .grid article:nth-child(3n) {
+    animation-delay: 0.11s;
+  }
+  .grid article {
+    transition:
+      transform 0.25s,
+      border-color 0.25s,
+      box-shadow 0.25s;
+  }
+  .btn,
+  .tile,
+  .meta svg,
+  .save svg,
+  .filters button,
+  summary > svg,
+  .familyTitle button svg,
+  .phase a svg,
+  .brand img,
+  .btn svg,
+  .tick svg,
+  .checkpoint {
+    transition:
+      transform 0.24s,
+      background 0.24s,
+      color 0.24s,
+      border-color 0.24s;
+  }
+  .btn:active,
+  .filters button:active,
+  .tick:active {
+    transform: scale(0.95);
+  }
+  .btn:hover,
+  .filters button:hover {
+    transform: translateY(-2px);
+  }
+  article:hover .waves path {
+    animation: stream 0.8s ease-out;
+  }
+  article:hover .tile,
+  .brand:hover img {
+    transform: rotate(-7deg) scale(1.07);
+  }
+  article:hover .meta svg,
+  .btn:hover svg:last-child {
+    transform: translateX(4px);
+  }
+  .checkpoint a:hover svg:last-child {
+    transform: translate(2px, -2px);
+  }
+  .checkpoint:hover {
+    background: #152339;
+  }
+  .tick[aria-pressed="true"] svg,
+  .save[aria-pressed="true"] svg,
+  .filters [aria-pressed="true"],
+  .complete summary b {
+    animation: pop 0.29s ease-out;
+  }
+  .mini span {
+    animation: fill 0.6s ease-out;
+  }
+  @media (hover: hover) {
+    article:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 14px 38px #0004;
+    }
+  }
+  @supports (animation-timeline: view()) {
+    .family:not(:first-child) {
+      animation: arrive linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 16%;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
