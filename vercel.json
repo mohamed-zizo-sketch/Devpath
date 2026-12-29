@@ -1,5 +1,5 @@
 {
-  "outputDirectory": "public",
+  "framework": null, "outputDirectory": "public",
   "rewrites": [
     {
       "source": "/api/(.*)",
