@@ -12,7 +12,10 @@ async function prepare(client) {
     SELECT (SELECT count(id) FROM users) AS accounts,
            (SELECT count(id) FROM user_progress) AS progress,
            (SELECT count(id) FROM user_progress WHERE completed=true) AS finished,
-           (SELECT count(id) FROM contact_messages) AS messages`)
+           (SELECT count(id) FROM contact_messages) AS messages,
+           (SELECT md5(string_agg(md5(row_to_json(u)::text),'' ORDER BY u.id)) FROM users u) AS account_rows,
+           (SELECT md5(string_agg(md5(row_to_json(p)::text),'' ORDER BY p.id)) FROM user_progress p) AS progress_rows,
+           (SELECT md5(string_agg(md5(row_to_json(m)::text),'' ORDER BY m.id)) FROM contact_messages m) AS message_rows`)
       ).rows[0];
     const before = await snapshot();
     if (!Number(before.accounts)) throw Error("Missing account baseline");
@@ -80,7 +83,7 @@ async function build() {
       client.release();
     }
     console.log(
-      "Existing account, progress and message counts preserved. Schema ready.",
+      "Existing account, progress and message counts and row checksums preserved. Schema ready.",
     );
   } finally {
     await pool.end();
