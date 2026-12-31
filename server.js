@@ -48,7 +48,7 @@ function createApp(
   const secure = origin.startsWith("https://");
   const options = { httpOnly: true, secure, sameSite: "lax", path: "/" };
   const sid = secure ? "__Host-dp" : "dp";
-  const client = env.GOOGLE_CLIENT_ID;
+  const client = env.GOOGLE_CLIENT_ID?.trim();
   if (env.VERCEL) app.set("trust proxy", 1);
   const g = "https://accounts.google.com";
   app.use(
@@ -100,9 +100,17 @@ function createApp(
       "/api/email",
       "/api/finish",
       "/api/contact",
-      "/api/nonce",
+      "/api/password",
     ],
     limit,
+  );
+  app.use(
+    "/api/nonce",
+    rateLimit({
+      windowMs: 300000,
+      limit: 40,
+      message: { error: "Please retry Google sign-in in a few minutes." },
+    }),
   );
   const route = (path, fn, method = "post") =>
     app[method]("/api/" + path, async (req, res, next) => {
@@ -123,9 +131,17 @@ function createApp(
           );
           return token;
         };
-        const session = async (uid) => {
+        const session = async (uid, expectedHash) => {
           const ms = 12 * 3600000;
           const token = await db.transaction(async (q) => {
+            if (expectedHash) {
+              const [current] = await q(
+                "SELECT password_hash FROM users WHERE id=? FOR UPDATE",
+                [uid],
+              );
+              if (current?.password_hash !== expectedHash)
+                fail("Account changed. Please sign in again.", 401);
+            }
             await q("DELETE FROM dp_tokens WHERE digest=? OR expires<=?", [
               digest,
               Date.now(),
@@ -173,16 +189,46 @@ function createApp(
     res.clearCookie(sid, options);
     return { ok: true };
   });
-  route("login", async ({ body, q, session }) => {
-    const [u] = await q("SELECT * FROM users WHERE email=?", [
-      emailOf(body.email),
+  // Older imports can contain whitespace or mixed-case email addresses.
+  // Never combine or pick between two accounts that normalize to one address.
+  const byEmail = async (q, email) => {
+    const rows = await q(
+      "SELECT id,email,role,password_hash FROM users WHERE LOWER(TRIM(email))=? LIMIT 2",
+      [email],
+    );
+    if (rows.length > 1)
+      fail("Please contact support to verify this account.", 409);
+    return rows[0];
+  };
+  route("login", async ({ body, q, session, req, issue }) => {
+    const email = emailOf(body.email);
+    // Share failed-attempt limits across serverless instances without storing IPs.
+    const key = hash(JSON.stringify([req.ip, email]));
+    await q("DELETE FROM dp_tokens WHERE purpose='attempt' AND expires<=?", [
+      Date.now(),
     ]);
+    const attempts = await q(
+      "SELECT digest FROM dp_tokens WHERE purpose='attempt' AND email=? LIMIT 10",
+      [key],
+    );
+    if (attempts.length >= 10)
+      fail("Too many attempts. Please try again in 15 minutes.", 429);
+    await issue(q, "attempt", null, key, 900000);
+    const u = await byEmail(q, email);
     const password = typeof body.password === "string" ? body.password : "";
     const valid = await bcrypt.compare(password, u?.password_hash || dummy);
     if (!u || !valid || !password) fail("Invalid email or password.", 401);
     if (u.role === "admin" && password.length < 12)
-      fail("Reset the administrator password by email first.", 403);
-    return session(u.id);
+      fail(
+        mail
+          ? "Reset the administrator password by email first."
+          : client
+            ? "Use the matching Google account and your current password to upgrade this administrator login."
+            : "Administrator password reset requires a verified recovery method. Contact the site owner.",
+        403,
+      );
+    await q("DELETE FROM dp_tokens WHERE purpose='attempt' AND email=?", [key]);
+    return session(u.id, u.password_hash);
   });
   route("register", async ({ body, session }) => {
     if (mail) fail("Use the email verification link.");
@@ -191,6 +237,8 @@ function createApp(
     if (!name) fail("Enter your name.");
     const pwd = await strong(body.password);
     const uid = await db.transaction(async (q) => {
+      if (await byEmail(q, email))
+        fail("Account already exists. Please sign in.", 409);
       await q(
         "INSERT INTO users(full_name,email,password_hash,role,is_verified) VALUES(?,?,?,'user',false)",
         [name, email, pwd],
@@ -213,7 +261,10 @@ function createApp(
     if (!client) fail("Google is unavailable.", 503);
     await q("DELETE FROM dp_tokens WHERE expires<=?", [Date.now()]);
     const nonce = await issue(q, "google", user?.id || null, null, 300000);
-    res.cookie(sid + "-nonce", nonce, { ...options, maxAge: 300000 });
+    res.cookie(sid + "-nonce-" + nonce.slice(0, 16), nonce, {
+      ...options,
+      maxAge: 300000,
+    });
     return { nonce };
   });
   const add = async (q, name, email, password) => {
@@ -233,13 +284,18 @@ function createApp(
     return row;
   };
   route("google", async ({ req, user, body, session, res }) => {
-    const nonce = req.cookies[sid + "-nonce"];
-    if (!client || !nonce || !body.credential)
+    if (!client || typeof body.credential !== "string" || !body.credential)
       fail("Start Google sign-in again.", 401);
     const p = await verify(body.credential, client);
-    if (!p.sub || p.nonce !== nonce || p.email_verified !== true)
+    if (!p?.sub || typeof p.nonce !== "string" || p.email_verified !== true)
       fail("Google verification failed.", 401);
+    const cookie = sid + "-nonce-" + p.nonce.slice(0, 16);
+    const nonce = req.cookies[cookie];
+    if (!nonce || nonce !== p.nonce)
+      fail("Google sign-in expired. Please try again.", 401);
     const email = emailOf(p.email);
+    const hosted =
+      email.endsWith("@gmail.com") || (typeof p.hd === "string" && !!p.hd);
     const id = await db.transaction(async (q) => {
       const challenge = await consume(q, nonce, "google");
       if (challenge.user_id !== (user?.id || null))
@@ -249,18 +305,53 @@ function createApp(
         [p.sub],
       );
       if (linked && !user) return linked.user_id;
-      const [existing] = await q("SELECT id FROM users WHERE email=?", [email]);
-      if (existing && !user)
-        fail(
-          "Sign in with your password first, then link Google in your profile.",
-          409,
+      const existing = await byEmail(q, email);
+      if (existing && !user) {
+        const [account] = await q(
+          "SELECT email,password_hash,role FROM users WHERE id=? FOR UPDATE",
+          [existing.id],
         );
+        const [other] = await q(
+          "SELECT subject FROM dp_google WHERE user_id=?",
+          [existing.id],
+        );
+        if (!account || emailOf(account.email) !== email || other || !hosted)
+          fail(
+            "Sign in with your original method, then check Google in your profile.",
+            403,
+          );
+        const admin = account.role === "admin";
+        if (body.recover !== true)
+          throw Object.assign(
+            new Error(
+              "Confirm Google recovery to keep your account and progress.",
+            ),
+            { publicStatus: 409, recovery: { email, admin } },
+          );
+        if (
+          admin &&
+          (typeof body.password !== "string" ||
+            !body.password ||
+            !(await bcrypt.compare(body.password, account.password_hash)))
+        )
+          fail("Administrator recovery also needs the current password.", 403);
+        const next = await strong(body.newPassword);
+        await q("INSERT INTO dp_google(subject,user_id) VALUES(?,?)", [
+          p.sub,
+          existing.id,
+        ]);
+        await reset(q, existing.id, next);
+        return existing.id;
+      }
+      if (body.recover || !!body.link !== !!user)
+        fail("Session changed. Please try again.", 401);
       if (user) {
         if (
           !body.link ||
           linked ||
           user.subject ||
-          user.email !== email ||
+          emailOf(user.email) !== email ||
+          typeof body.password !== "string" ||
           !body.password
         )
           fail("Use your matching Google account and current password.", 403);
@@ -270,7 +361,7 @@ function createApp(
         );
         if (!(await bcrypt.compare(body.password, account.password_hash)))
           fail("Incorrect password.", 403);
-      } else if (!p.hd && !email.endsWith("@gmail.com"))
+      } else if (!hosted)
         fail(
           "Verify your email through registration first, then link Google.",
           403,
@@ -290,14 +381,15 @@ function createApp(
       await q("UPDATE users SET is_verified=true WHERE id=?", [uid]);
       return uid;
     });
-    res.clearCookie(sid + "-nonce", options);
+    res.clearCookie(cookie, options);
     return session(id);
   });
   route("email", async ({ q, body, issue }) => {
     if (!mail) fail("Email delivery is not configured.", 503);
     const email = emailOf(body.email);
-    const [u] = await q("SELECT id FROM users WHERE email=?", [email]);
+    const u = await byEmail(q, email);
     await q("DELETE FROM dp_tokens WHERE expires<=?", [Date.now()]);
+    if (body.reset === true && !u) return { ok: true };
     const token = await issue(q, "email", u?.id || null, email, 900000);
     await mail.sendMail({
       from: env.MAIL_FROM,
@@ -315,15 +407,49 @@ function createApp(
     return { ok: true };
   });
   const strong = async (s) => {
-    if (typeof s !== "string" || s.length < 12 || Buffer.byteLength(s) > 72)
+    if (
+      typeof s !== "string" ||
+      [...s].length < 12 ||
+      !s.trim() ||
+      Buffer.byteLength(s) > 72
+    )
       fail("Use at least 12 characters and at most 72 bytes.");
     return bcrypt.hash(s, 12);
   };
+  async function reset(q, id, pwd) {
+    await q(
+      "UPDATE users SET password_hash=?,is_verified=true,reset_token=NULL,reset_expires=NULL WHERE id=?",
+      [pwd, id],
+    );
+    await q("DELETE FROM dp_tokens WHERE user_id=?", [id]);
+  }
+  route("password", async ({ body, requireUser, session }) => {
+    const uid = requireUser().id;
+    const pwd = await db.transaction(async (q) => {
+      const [account] = await q(
+        "SELECT password_hash FROM users WHERE id=? FOR UPDATE",
+        [uid],
+      );
+      if (
+        typeof body.password !== "string" ||
+        !body.password ||
+        !(await bcrypt.compare(body.password, account.password_hash))
+      )
+        fail("Incorrect current password.", 403);
+      const next = await strong(body.newPassword);
+      await q("UPDATE users SET password_hash=? WHERE id=?", [next, uid]);
+      await q("DELETE FROM dp_tokens WHERE user_id=?", [uid]);
+      return next;
+    });
+    return session(uid, pwd);
+  });
   route("finish", async ({ body, session }) => {
     const id = await db.transaction(async (q) => {
       const row = await consume(q, body.token, "email");
       const pwd = await strong(body.password);
       if (!row.user_id) {
+        if (await byEmail(q, row.email))
+          fail("Account already exists. Please sign in.", 409);
         const uid = await add(
           q,
           clean(body.name, 100) || "Learner",
@@ -335,11 +461,13 @@ function createApp(
         ]);
         return uid;
       }
-      await q(
-        "UPDATE users SET password_hash=?,is_verified=true,reset_token=NULL,reset_expires=NULL WHERE id=? AND email=?",
-        [pwd, row.user_id, row.email],
+      const [current] = await q(
+        "SELECT email FROM users WHERE id=? FOR UPDATE",
+        [row.user_id],
       );
-      await q("DELETE FROM dp_tokens WHERE user_id=?", [row.user_id]);
+      if (!current || emailOf(current.email) !== row.email)
+        fail("Account changed. Request a new link.", 401);
+      await reset(q, row.user_id, pwd);
       return row.user_id;
     });
     return session(id);
@@ -442,6 +570,7 @@ function createApp(
   app.use((e, req, res, next) => {
     const conflict = ["23505", "ER_DUP_ENTRY"].includes(e.code);
     res.status(e.publicStatus || (conflict ? 409 : 500)).json({
+      ...(e.recovery ? { recovery: e.recovery } : {}),
       error: e.publicStatus
         ? e.message
         : conflict

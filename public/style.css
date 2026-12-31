@@ -547,6 +547,61 @@ dialog {
 }
 .form .panel {
   margin: 0;
+  overflow-wrap: anywhere;
+}
+.form input,
+.form label,
+.form form,
+.passwordBox {
+  min-width: 0;
+}
+.passwordBox {
+  position: relative;
+}
+.passwordBox input {
+  width: 100%;
+  padding-right: 4.6rem;
+}
+.passwordBox button {
+  position: absolute;
+  right: 4px;
+  top: 0;
+  height: 100%;
+  min-width: 58px;
+  font-size: 0.84rem;
+  color: var(--blue);
+}
+.authLinks,
+.authDivider {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.9rem;
+}
+.authLinks {
+  flex-wrap: wrap;
+}
+.form .panel a {
+  color: var(--blue);
+}
+.form .panel a:hover {
+  text-decoration: underline;
+}
+.authDivider {
+  color: var(--text);
+  font-size: 0.8rem;
+}
+.authDivider::before,
+.authDivider::after {
+  content: "";
+  height: 1px;
+  background: var(--line);
+  flex: 1;
+}
+.form [role="status"] {
+  line-height: 1.55;
+  font-size: 0.91rem;
 }
 .form h2 {
   margin-top: 0;

@@ -245,3 +245,93 @@ test("production gate preserves existing rows, supports password signup without 
   await post("new@example.org").expect(200);
   assert.equal((await a.get("/api/me")).body.user.role, "user");
 });
+test("Google recovery keeps progress, requires confirmation and invalidates old sessions", async (t) => {
+  const pg = new PGlite();
+  t.after(() => pg.close());
+  await pg.exec(require("fs").readFileSync("postgres.sql", "utf8"));
+  const db = adapter(
+    {
+      query: pg.query.bind(pg),
+      connect: () => ({ query: pg.query.bind(pg), release() {} }),
+    },
+    true,
+  );
+  const password = "original passphrase",
+    newPassword = "replacement passphrase",
+    email = "old@gmail.com";
+  const hashed = await bcrypt.hash(password, 5);
+  await db.query(
+    "INSERT INTO users(full_name,email,password_hash,role) VALUES('Learner',' Old@Gmail.com ',?,'user'),('Staff','staff@school.edu',?,'admin'),('Third','other@example.com',?,'user')",
+    [hashed, hashed, hashed],
+  );
+  await db.query(
+    "INSERT INTO user_progress(user_id,track_id,phase_number) VALUES(1,'ai',4)",
+  );
+  process.env.GOOGLE_CLIENT_ID = "test-only";
+  let claims = { sub: "student", email, email_verified: true };
+  const app = createApp(
+    db,
+    async (nonce, id) => {
+      assert.equal(id, "test-only");
+      return { ...claims, nonce };
+    },
+    null,
+  );
+  const a = request.agent(app),
+    b = request.agent(app);
+  const post = (agent, path, data = {}) =>
+    agent
+      .post("/api/" + path)
+      .set("Origin", "http://localhost:" + (process.env.PORT || 3000))
+      .send(data);
+  await post(a, "login", { email, password }).expect(200);
+  await post(b, "register", { email, password, name: "duplicate" }).expect(409);
+  const credential = (await post(b, "nonce")).body.nonce;
+  await post(b, "nonce").expect(200);
+  const info = await post(b, "google", { credential }).expect(409);
+  assert.deepEqual(info.body.recovery, { email, admin: false });
+  await b.get("/api/progress").expect(401);
+  await post(b, "google", {
+    credential,
+    recover: true,
+    newPassword: "weak",
+  }).expect(400);
+  await a.get("/api/progress").expect(200);
+  await post(b, "google", { credential, recover: true, newPassword }).expect(
+    200,
+  );
+  await a.get("/api/progress").expect(401);
+  await post(a, "login", { email, password }).expect(401);
+  await post(a, "login", { email, password: newPassword }).expect(200);
+  assert.equal((await a.get("/api/me")).body.user.linked, true);
+  assert.deepEqual((await b.get("/api/progress")).body, [
+    { track_id: "ai", phase_number: 4 },
+  ]);
+  await post(b, "password", {
+    password: "wrong",
+    newPassword: password,
+  }).expect(403);
+  await post(b, "password", {
+    password: newPassword,
+    newPassword: password,
+  }).expect(200);
+  await a.get("/api/progress").expect(401);
+  await b.get("/api/progress").expect(200);
+  const c = (await post(a, "nonce")).body.nonce;
+  const recovery = { credential: c, recover: true, newPassword };
+  claims = { sub: "other", email: "other@example.com", email_verified: true };
+  await post(a, "google", recovery).expect(403);
+  claims = {
+    sub: "staff",
+    email: "staff@school.edu",
+    email_verified: false,
+    hd: "school.edu",
+  };
+  await post(a, "google", recovery).expect(401);
+  claims.email_verified = true;
+  await post(a, "google", recovery).expect(403);
+  await post(a, "google", { ...recovery, password }).expect(200);
+  assert.equal((await a.get("/api/me")).body.user.role, "admin");
+  assert.equal((await db.query("SELECT id FROM users")).length, 3);
+  assert.equal((await db.query("SELECT user_id FROM dp_google")).length, 2);
+});

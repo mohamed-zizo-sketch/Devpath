@@ -52,7 +52,11 @@ async function api(path, body) {
   const data = await r
     .json()
     .catch(() => ({ error: "Account services are offline." }));
-  if (!r.ok || data.error) throw Error(data.error || "Please try again.");
+  if (!r.ok || data.error)
+    throw Object.assign(Error(data.error || "Please try again."), {
+      status: r.status,
+      recovery: data.recovery,
+    });
   return data;
 }
 async function session() {
@@ -379,15 +383,52 @@ function learning() {
   main.innerHTML = `<section class="wrap page">${back}<h2>My Learning</h2><p>${user ? "Your account progress · Bookmarks on this device" : "Guest progress and bookmarks on this device"}</p><h3>Started</h3><div class="grid">${started.length ? cards(started) : progress ? "<p>Complete a checkpoint to see it here.</p>" : "Progress unavailable."}</div><h3>Bookmarks</h3><div class="grid">${book.length ? cards(book) : "<p>Bookmark a track to save it here.</p>"}</div></section>`;
 }
 const field = (label, name, type = "text", required = true) =>
-  `<label>${label}<input name="${name}" type="${type}" ${required ? "required" : ""} autocomplete="${type === "password" ? (name === "new" ? "new-password" : "current-password") : name}"></label>`;
+  `<label>${label}<input name="${name}" type="${type}" ${required ? "required" : ""} ${type === "email" ? 'autocapitalize="none" spellcheck="false" maxlength="150"' : ""} autocomplete="${type === "password" ? (name === "new" ? "new-password" : "current-password") : name}"></label>`;
 const email = field("Email", "email", "email"),
+  newPassword = field("New password · 12+ characters", "new", "password"),
   password = field("Password", "password", "password");
-function form(title, html, action, submit, after = "") {
-  main.innerHTML = `<section class="narrow form">${back}<div class="panel"><h2>${title}</h2><form>${html}<button class="btn primary">${action} ${icon("arrow-right")}</button></form><div role="status"></div>${after}</div></section>`;
-  $("form").onsubmit = async (e) => {
+function form(title, html, action, submit, after = "", provider = false) {
+  main.innerHTML = `<section class="narrow form">${back}<div class="panel"><h2>${title}</h2>${provider && config.google ? '<div id="google"></div><div class="authDivider">or use email</div>' : ""}<form>${html}<button class="btn primary" type="submit">${action} ${icon("arrow-right")}</button></form><div role="status" aria-live="polite"></div>${after}</div></section>`;
+  const formEl = main.querySelector("form"),
+    msg = main.querySelector("[role=status]");
+  const button = formEl.querySelector("[type=submit]");
+  for (const input of main.querySelectorAll("input[type=password]")) {
+    const wrap = document.createElement("div"),
+      toggle = document.createElement("button");
+    wrap.className = "passwordBox";
+    input.after(wrap);
+    toggle.type = "button";
+    toggle.textContent = "Show";
+    toggle.setAttribute("aria-label", "Show password");
+    toggle.onclick = () => {
+      const show = input.type === "password";
+      input.type = show ? "text" : "password";
+      toggle.textContent = show ? "Hide" : "Show";
+      toggle.setAttribute("aria-label", toggle.textContent + " password");
+    };
+    wrap.append(input, toggle);
+    if (input.name === "new") {
+      input.minLength = 12;
+      input.oninput = () =>
+        input.setCustomValidity(
+          [...input.value].length < 12 || !input.value.trim()
+            ? "Use at least 12 characters."
+            : new TextEncoder().encode(input.value).length > 72
+              ? "Use at most 72 bytes. Some characters use multiple bytes."
+              : "",
+        );
+    }
+  }
+  if (unavailable) {
+    button.disabled = true;
+    msg.textContent =
+      "Account services are unavailable. Reload to retry or continue learning as a guest.";
+    return;
+  }
+  if (provider && config.google) googleLogin();
+  formEl.onsubmit = async (e) => {
     e.preventDefault();
-    const button = $("form button"),
-      msg = $("[role=status]");
+    if (button.disabled) return;
     button.disabled = true;
     msg.textContent = "Please wait…";
     try {
@@ -402,31 +443,53 @@ function form(title, html, action, submit, after = "") {
 }
 async function enter() {
   await session();
+  if (!user)
+    throw Error(
+      unavailable
+        ? "Could not confirm your session. Reload and try again."
+        : "Your session could not be saved. Allow cookies for DevPath and sign in again.",
+    );
   location.hash = "learning";
 }
+let googleScript;
 async function googleLogin(link = false) {
   const target = $("#google"),
-    msg = $("[role=status]");
-  if (!config.google) {
-    if (target) target.hidden = true;
-    return;
-  }
+    msg = main.querySelector("[role=status]");
+  if (!config.google || !target) return;
+  target.textContent = "Loading Google…";
+  const retry = () => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "btn";
+    btn.textContent = "Retry Google sign-in";
+    btn.onclick = () => googleLogin(link);
+    target.replaceChildren(btn);
+  };
   try {
     const { nonce } = await api("nonce", {});
     if (!window.google?.accounts)
-      await new Promise((ok, bad) => {
+      await (googleScript ??= new Promise((ok, bad) => {
         const s = document.createElement("script");
         s.src = "https://accounts.google.com/gsi/client";
         s.onload = ok;
-        s.onerror = bad;
+        s.onerror = () => {
+          googleScript = null;
+          s.remove();
+          bad(
+            Error("Google could not load. Check your connection or use email."),
+          );
+        };
         document.head.append(s);
-      });
+      }));
     if (!target.isConnected) return;
+    target.replaceChildren();
     google.accounts.id.initialize({
       client_id: config.google,
       nonce,
       callback: async ({ credential }) => {
-        if (!target.isConnected) return;
+        if (!target.isConnected || target.dataset.busy) return;
+        target.dataset.busy = "true";
+        msg.textContent = "Verifying your Google account…";
         try {
           await api("google", {
             credential,
@@ -435,34 +498,83 @@ async function googleLogin(link = false) {
           });
           await enter();
         } catch (e) {
+          if (!target.isConnected) return;
+          if (e.recovery && !link) {
+            form(
+              "Keep your progress",
+              `<p>Google verified <strong>${esc(e.recovery.email)}</strong>. Set a new DevPath password to connect Google to this account and sign out other sessions. Your saved checkpoints stay with you.</p>` +
+                (e.recovery.admin ? password : "") +
+                newPassword,
+              "Reset password & connect Google",
+              async (b) => {
+                await api("google", {
+                  credential,
+                  recover: true,
+                  newPassword: b.new,
+                  password: b.password,
+                });
+                await enter();
+              },
+              '<a href="#login" id="cancelGoogle">Back to sign in</a>',
+            );
+            $("#cancelGoogle").onclick = () => {
+              if (location.hash === "#login") render();
+            };
+            return;
+          }
           msg.textContent = e.message;
+          delete target.dataset.busy;
+          retry();
         }
       },
     });
     google.accounts.id.renderButton(target, {
       theme: "outline",
       size: "large",
-      text: "continue_with",
+      text: link
+        ? "continue_with"
+        : location.hash === "#register"
+          ? "signup_with"
+          : "signin_with",
+      width: Math.max(200, Math.min(400, target.clientWidth)),
+      shape: "pill",
     });
-  } catch {
-    target.textContent = "Google unavailable. Reload to retry.";
+  } catch (error) {
+    msg.textContent = error.message;
+    retry();
   }
 }
 function accountPage(page, token) {
   if (page === "register" && !config.mail && !user)
     return form(
       "Create account",
-      field("Name", "name") +
-        email +
-        field("Password · 12+ characters", "password", "password"),
+      field("Name", "name") + email + newPassword,
       "Create account",
       async (b) => {
-        await api("register", b);
+        await api("register", {
+          name: b.name,
+          email: b.email,
+          password: b.new,
+        });
         await enter();
       },
       '<a href="#login">Back to sign in</a>',
+      true,
     );
-  if (page === "register") page = "email";
+  if (page === "password" && user)
+    return form(
+      "Change password",
+      password + newPassword,
+      "Change password",
+      async (b) => {
+        await api("password", { password: b.password, newPassword: b.new });
+        await session();
+        if (!user) throw Error("Please sign in with your new password.");
+        main.querySelector("form").reset();
+        return "Password updated. Other sessions signed out.";
+      },
+      '<a href="#profile">Back to profile</a>',
+    );
   if (page === "contact")
     return form(
       "Contact us",
@@ -480,25 +592,34 @@ function accountPage(page, token) {
   if (page === "finish")
     return form(
       "Set your password",
-      field("Name for new account", "name", "text", false) +
-        field("New password · 12+ characters", "new", "password"),
+      field("Name for new account", "name", "text", false) + newPassword,
       "Continue",
       async (b) => {
         await api("finish", { token, name: b.name, password: b.new });
         await enter();
       },
     );
-  if (page === "email")
+  if ((page === "email" || page === "forgot") && !config.mail) {
+    main.innerHTML = `<section class="narrow form">${back}<div class="panel"><h2>Recover your account</h2>
+    ${config.google ? '<p>Continue with the same Google account. For an existing Gmail or Google Workspace address, confirm the connection to keep your progress.</p><div id="google"></div>' : ""}
+    <div role="status"></div><p>Email reset is currently unavailable. If you signed up on an older version, try the original device. A guest profile stays on that device.</p>
+    <p><a href="#contact">Contact support</a> · <a href="#login">Back to sign in</a></p></div></section>`;
+    googleLogin();
+    return;
+  }
+  if (page === "email" || page === "forgot" || (page === "register" && !user))
     return form(
-      "Email access",
-      "<p>Get a private link to create an account or reset your password.</p>" +
-        email,
+      page === "register" ? "Create account" : "Reset password",
+      "<p>Get a private link to continue by email.</p>" + email,
       "Send link",
       async (b) => {
-        await api("email", b);
-        return "Check your inbox. The link expires in 15 minutes.";
+        await api("email", { ...b, reset: page !== "register" });
+        return page === "register"
+          ? "Check your inbox. The link expires in 15 minutes."
+          : "If an account exists, a reset link will arrive shortly. It expires in 15 minutes.";
       },
       '<p><a href="#login">Back to sign in</a></p>',
+      true,
     );
   if (user) {
     form(
@@ -510,10 +631,10 @@ function accountPage(page, token) {
         await session();
         return "Profile updated.";
       },
-      `${config.mail ? '<p><a href="#email">Change password by email</a></p>' : ""}${user.linked ? "Google connected" : !config.google ? "" : `<h3>Link Google</h3><label>Current password<input type="password" autocomplete="current-password" id="linkPwd"></label><div id="google"></div>`}
+      `<p><a href="#password">Change password</a>${config.mail ? ' · <a href="#email">Reset by email</a>' : ""}</p>${user.linked ? "Google connected" : !config.google ? "" : `<h3>Link Google</h3><label>Current password<input type="password" autocomplete="current-password" id="linkPwd"></label><div id="google"></div>`}
   <p>${user.role === "admin" ? '<a href="#admin">Admin dashboard</a>' : ""}</p><button class="btn" id="logout">Sign out</button>`,
     );
-    $("input").value = user.name;
+    main.querySelector("input[name=name]").value = user.name;
     if (!user.linked) googleLogin(true);
     $("#logout").onclick = async () => {
       try {
@@ -521,7 +642,7 @@ function accountPage(page, token) {
         await session();
         location.hash = "home";
       } catch (e) {
-        $("[role=status]").textContent = e.message;
+        main.querySelector("[role=status]").textContent = e.message;
       }
     };
   } else {
@@ -530,19 +651,20 @@ function accountPage(page, token) {
       email + password,
       "Sign in",
       async (b) => {
-        await api("login", b);
+        try {
+          await api("login", b);
+        } catch (error) {
+          if (error.status === 401)
+            throw Error(
+              "Invalid email or password. Check the email you registered with and Caps Lock, or use Forgot password.",
+            );
+          throw error;
+        }
         await enter();
       },
-      '<div id="google"></div><p><a href="#register">Create account</a>' +
-        (config.mail ? ' · <a href="#email">Forgot password?</a>' : "") +
-        "</p>",
+      '<div class="authLinks"><a href="#register">Create account</a><a href="#forgot">Forgot password?</a></div>',
+      true,
     );
-    if (unavailable) {
-      $("form button").disabled = true;
-      $("[role=status]").textContent =
-        "Accounts are offline in this preview. Guest learning is available.";
-    }
-    googleLogin();
   }
 }
 async function admin() {
@@ -587,9 +709,16 @@ function render() {
   else if (page === "learning") learning();
   else if (page === "admin") admin();
   else if (
-    ["register", "email", "profile", "contact", "finish", "login"].includes(
-      page,
-    )
+    [
+      "register",
+      "email",
+      "forgot",
+      "password",
+      "profile",
+      "contact",
+      "finish",
+      "login",
+    ].includes(page)
   )
     accountPage(page, id);
   else home();
