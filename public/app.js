@@ -451,11 +451,42 @@ async function enter() {
     );
   location.hash = "learning";
 }
-let googleScript;
+// One GIS initialization per document. Only the current form handles the response.
+let googlePrompt;
+async function prepareGoogle(prompt) {
+  const { nonce } = await api("nonce", {});
+  if (!window.google?.accounts?.id) {
+    await new Promise((ok, bad) => {
+      const script = document.createElement("script");
+      script.src = "https://accounts.google.com/gsi/client";
+      script.onload = ok;
+      script.onerror = () => {
+        script.remove();
+        bad(
+          Error("Google could not load. Check your connection or use email."),
+        );
+      };
+      document.head.append(script);
+    });
+  }
+  window.google.accounts.id.initialize({
+    client_id: config.google,
+    nonce,
+    callback: (response) => prompt.handle?.(response),
+  });
+}
 async function googleLogin(link = false) {
   const target = $("#googleAuth"),
     msg = main.querySelector("[role=status]");
   if (!config.google || !target) return;
+  // Never carry a consumed, expired or guest challenge into another session.
+  if (
+    googlePrompt &&
+    (googlePrompt.owner !== user?.email || googlePrompt.expires <= Date.now())
+  ) {
+    location.reload();
+    return;
+  }
   target.textContent = "Loading Google…";
   const retry = () => {
     const btn = document.createElement("button");
@@ -466,68 +497,61 @@ async function googleLogin(link = false) {
     target.replaceChildren(btn);
   };
   try {
-    const { nonce } = await api("nonce", {});
-    if (!window.google?.accounts)
-      await (googleScript ??= new Promise((ok, bad) => {
-        const s = document.createElement("script");
-        s.src = "https://accounts.google.com/gsi/client";
-        s.onload = ok;
-        s.onerror = () => {
-          googleScript = null;
-          s.remove();
-          bad(
-            Error("Google could not load. Check your connection or use email."),
-          );
-        };
-        document.head.append(s);
-      }));
+    if (!googlePrompt) {
+      const prompt = { owner: user?.email, expires: Date.now() + 295000 };
+      googlePrompt = prompt;
+      prompt.ready = prepareGoogle(prompt).catch((error) => {
+        googlePrompt = null;
+        throw error;
+      });
+    }
+    await googlePrompt.ready;
     if (!target.isConnected) return;
     target.replaceChildren();
-    window.google.accounts.id.initialize({
-      client_id: config.google,
-      nonce,
-      callback: async ({ credential }) => {
-        if (!target.isConnected || target.dataset.busy) return;
-        target.dataset.busy = "true";
-        msg.textContent = "Verifying your Google account…";
-        try {
-          await api("google", {
-            credential,
-            link,
-            password: link ? $("#linkPwd").value : undefined,
-          });
-          await enter();
-        } catch (e) {
-          if (!target.isConnected) return;
-          if (e.recovery && !link) {
-            form(
-              "Keep your progress",
-              `<p>Google verified <strong>${esc(e.recovery.email)}</strong>. Set a new DevPath password to connect Google to this account and sign out other sessions. Your saved checkpoints stay with you.</p>` +
-                (e.recovery.admin ? password : "") +
-                newPassword,
-              "Reset password & connect Google",
-              async (b) => {
-                await api("google", {
-                  credential,
-                  recover: true,
-                  newPassword: b.new,
-                  password: b.password,
-                });
-                await enter();
-              },
-              '<a href="#login" id="cancelGoogle">Back to sign in</a>',
-            );
-            $("#cancelGoogle").onclick = () => {
-              if (location.hash === "#login") render();
-            };
-            return;
-          }
-          msg.textContent = e.message;
-          delete target.dataset.busy;
-          retry();
+    googlePrompt.handle = async ({ credential }) => {
+      if (!target.isConnected || target.dataset.busy) return;
+      target.dataset.busy = "true";
+      msg.textContent = "Verifying your Google account…";
+      try {
+        await api("google", {
+          credential,
+          link,
+          password: link ? $("#linkPwd").value : undefined,
+        });
+        googlePrompt.expires = 0;
+        await enter();
+      } catch (e) {
+        if (!target.isConnected) return;
+        if (e.recovery && !link) {
+          form(
+            "Keep your progress",
+            `<p>Google verified <strong>${esc(e.recovery.email)}</strong>. Set a new DevPath password to connect Google to this account and sign out other sessions. Your saved checkpoints stay with you.</p>` +
+              (e.recovery.admin ? password : "") +
+              newPassword,
+            "Reset password & connect Google",
+            async (b) => {
+              await api("google", {
+                credential,
+                recover: true,
+                newPassword: b.new,
+                password: b.password,
+              });
+              googlePrompt.expires = 0;
+              await enter();
+            },
+            '<a href="#login" id="cancelGoogle">Back to sign in</a>',
+          );
+          $("#cancelGoogle").onclick = () => {
+            if (location.hash === "#login") render();
+          };
+          return;
         }
-      },
-    });
+        msg.textContent = e.message;
+        if (e.status === 401) googlePrompt.expires = 0;
+        delete target.dataset.busy;
+        retry();
+      }
+    };
     window.google.accounts.id.renderButton(target, {
       theme: "outline",
       size: "large",
@@ -693,6 +717,7 @@ async function admin() {
   }
 }
 function render() {
+  if (googlePrompt) googlePrompt.handle = null;
   const [page, id] = location.hash.slice(1).split("/");
   dispose?.();
   dispose = null;
