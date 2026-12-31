@@ -13,10 +13,13 @@
     <script defer src="icons.js"></script>
     <script defer src="data.js"></script>
     <script defer src="catalog.js"></script>
-    <script defer src="terrain.js"></script>
+    <script defer src="studio.js"></script>
     <script defer src="projects.js"></script>
+    <script defer src="utilities.js"></script>
     <script defer src="app.js"></script>
     <link rel="stylesheet" href="motion.css" />
+    <link rel="stylesheet" href="studio.css" />
+    <link rel="stylesheet" href="tools.css" />
   </head>
   <body>
     <header>
@@ -25,18 +28,28 @@
         <nav id="nav">
           <a href="#home">Home</a><a href="#tracks">Tracks</a
           ><a href="#projects">Projects</a><a href="#learning">My Learning</a
-          ><a href="#contact">Contact</a>
+          ><button data-tool="tools" class="toolNav">
+            Study tools <span>⌄</span>
+          </button>
         </nav>
         <div class="actions">
-          <a href="#login" class="btn primary" id="account">Sign in</a
+          <button
+            data-tool="search"
+            class="quick"
+            aria-label="Search everything"
+          ></button
+          ><button data-tool="focus" id="timeTop" hidden></button
+          ><a href="#login" class="btn primary" id="account">Sign in</a
           ><button aria-label="Menu" id="menu"></button>
         </div>
       </div>
     </header>
+    <dialog id="utility" aria-labelledby="dlgtitle"></dialog>
     <main id="main"></main>
     <footer>
       <div class="wrap bar">
         <a class="brand" href="#home"><img src="logo.svg" alt="" />DevPath</a
+        ><button data-tool="tools">Study tools</button
         ><a href="#contact">Contact</a
         ><a href="https://github.com/mohamed-zizo-sketch">GitHub</a
         ><a href="https://www.linkedin.com/in/mohamed--zizo--">LinkedIn</a>

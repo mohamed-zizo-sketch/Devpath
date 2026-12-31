@@ -28,12 +28,15 @@ const saveKey = () => "dp_bookmarks_" + (user?.email || "guest");
 const saved = () => read(saveKey());
 const done = (t) => progress?.[t.id] || [];
 const colors = [
-  "#559bff",
-  "#b08aff",
-  "#41d7cb",
-  "#faab64",
-  "#f77ab0",
-  "#75c3ff",
+  "#a888ff",
+  "#659dff",
+  "#59efc4",
+  "#46d7fc",
+  "#ff934c",
+  "#ff64be",
+  "#baff5d",
+  "#fa5b6e",
+  "#8488ff",
 ];
 async function api(path, body) {
   const r = await fetch(
@@ -94,11 +97,11 @@ function cards(list) {
       .map((t) => {
         const n = tracks.indexOf(t),
           s = stats(t);
-        return `<article style="--accent:${colors[n % 6]}">${wave(n)}
+        return `<article style="--accent:${colors[groups.indexOf(t.group)]}">${wave(n)}
   <a class="card" href="#path/${t.id}"><span class="tile">${icon(t.icon, 26)}</span>
   <h3>${t.title}</h3><p>${t.description}</p>${s.count ? `<div class="mini"><span style="width:${s.pct}%"></span></div>` : ""}
   <div class="meta">${icon("layers", 16)} ${s.count ? s.pct + "% complete" : t.steps.length + " phases"} <span>·</span> ${s.count ? s.count + "/" + s.total + " checkpoints" : "1 project"} ${icon("arrow-right")}</div></a>
-  <button class="save" data-save="${t.id}" aria-label="Bookmark ${t.title}" aria-pressed="${saved().includes(t.id)}">${icon("bookmark", 20)}</button></article>`;
+  <button class="compareBtn" data-compare="${t.id}" aria-label="Compare ${t.title}" aria-pressed="${compared().includes(t.id)}" title="Compare">${icon("git-compare-arrows", 19)}</button><button class="save" data-save="${t.id}" aria-label="Bookmark ${t.title}" aria-pressed="${saved().includes(t.id)}">${icon("bookmark", 20)}</button></article>`;
       })
       .join("") || "<p>No matching tracks. Try another skill or field.</p>"
   );
@@ -127,17 +130,18 @@ function results() {
 }
 function home() {
   main.innerHTML = `<section class="hero"><canvas aria-hidden="true" id="land"></canvas><div class="wrap">
- <div class="tag"><span class="youtube"></span>Free YouTube learning paths</div>
- <h1>Your roadmap<br>to <em>a tech career.</em></h1>
- <p>Pick a track and learn at your own pace with free YouTube courses and step-by-step roadmaps.</p>
- <div class="buttons"><a class="btn primary" href="#tracks">Explore tracks ${icon("arrow-down")}</a><button class="btn" id="guide">${icon("circle-play")} How it works</button></div>
- </div></section>
+ <div class="eyebrow">${icon("sparkles", 16)} 32 tracks <i></i> 9 fields <i></i> 100% free</div>
+<h1>Find your <em>tech path.</em></h1>
+<p>Learn with free YouTube courses, step-by-step roadmaps,<br class="wide"> and real projects you can add to your portfolio.</p>
+<div class="buttons"><a class="btn primary" href="#tracks">Explore tracks ${icon("arrow-down", 18)}</a><button class="btn" data-tool="finder">${icon("wand-sparkles", 18)} Find my track</button></div></div>
+<div class="orbit" aria-label="Browse career fields" role="region" aria-roledescription="carousel"><div id="deck"></div></div>
+<div class="drive"><button id="prevSlide" aria-label="Previous field">${icon("chevron-left")}</button><div id="steps"></div><button id="nextSlide" aria-label="Next field">${icon("chevron-right")}</button><button id="auto"></button></div></section>
  <section id="tracks" class="wrap"><div class="head"><h2>Explore tracks <small id="total"></small></h2>
  <label class="search">${icon("search")}<input type="search" aria-label="Search tracks" placeholder="Search tracks or skills..." value="${esc(term)}"><kbd>/</kbd></label></div>
  <div class="filters">${["All tracks", ...groups].map((g) => `<button data-group="${g}">${g}</button>`).join("")}</div>
  <div id="list"></div></section>`;
   dispose = landscape();
-  $("#guide").onclick = () => modal.showModal();
+  setupCatalog();
   $(".search input").oninput = (e) => {
     term = e.target.value;
     results();
@@ -173,7 +177,7 @@ function grouped(list, isProject = false) {
       .map((g, i) => {
         const set = list.filter((t) => t.group === g);
         if (!set.length) return "";
-        return `<section class="family" style="--tone:${colors[i % 6]}"><div class="familyTitle"><span>${icon(set[0].icon, 21)} ${g}</span><i></i><button aria-expanded="true">${set.length} ${isProject ? "projects" : "tracks"} ${icon("chevron-down", 17)}</button></div><div class="grid">${isProject ? set.map((t) => `<article style="--accent:${colors[tracks.indexOf(t) % 6]}">${wave(i)}<a class="card" href="#path/${t.id}/project"><span class="tile">${icon(t.icon, 24)}</span><h3>${esc(projects[t.id][0])}</h3><p>${t.title}</p><div class="meta">${stats(t).project}/3 milestones ${icon("arrow-right")}</div></a></article>`).join("") : cards(set)}</div></section>`;
+        return `<section class="family" style="--tone:${colors[i]}"><div class="familyTitle"><span>${icon(set[0].icon, 21)} ${g}</span><i></i><button aria-expanded="true">${set.length} ${isProject ? "projects" : "tracks"} ${icon("chevron-down", 17)}</button></div><div class="grid">${isProject ? set.map((t) => `<article style="--accent:${colors[groups.indexOf(t.group)]}">${wave(i)}<a class="card" href="#path/${t.id}/project"><span class="tile">${icon(t.icon, 24)}</span><h3>${esc(projects[t.id][0])}</h3><p>${t.title}</p><div class="meta">${stats(t).project}/3 milestones ${icon("arrow-right")}</div></a></article>`).join("") : cards(set)}</div></section>`;
       })
       .join("") || "<p>No matches. Try a different skill or field.</p>"
   );
@@ -190,8 +194,11 @@ function projectPage() {
   };
 }
 function path(t) {
-  const projectRequested = location.hash.endsWith("/project");
-  const active = projectRequested ? 0 : stats(t).next;
+  const phaseLink = location.hash.split("/")[2];
+  const projectRequested =
+    phaseLink === "project" ||
+    (+phaseLink > 0 && !!t.steps[+phaseLink - 1] && /^\d+$/.test(phaseLink));
+  const active = projectRequested ? Number(phaseLink) || 0 : stats(t).next;
   const item = (n, i, html) =>
     `<div class="checkpoint"><button class="tick" data-n="${n}" data-index="${i}" aria-label="${esc(n ? t.steps[n - 1][2][i][1] : projects[t.id][i + 1])}" aria-pressed="false">${icon("check", 15)}</button>${html}</div>`;
   const phase = (
@@ -302,10 +309,11 @@ function path(t) {
       btn.disabled = !progress;
     });
   }
+  setupRoad(t);
   update();
   if (projectRequested)
     requestAnimationFrame(() => {
-      if ($(".timeline")) jump(0);
+      if ($(".timeline")) jump(active);
     });
   let timer;
   $(".timeline").onclick = async (e) => {
@@ -340,6 +348,7 @@ function path(t) {
       if (!btn.isConnected) return;
       update();
       const s = stats(t);
+      if (values.every(Boolean)) celebrate();
       notice.textContent =
         s.next === -1
           ? "Track & project complete!"
@@ -584,6 +593,8 @@ function render() {
   )
     accountPage(page, id);
   else home();
+  if (page === "learning") dashboard();
+  syncUtilities();
   document.title =
     (page && page !== "home"
       ? $("main h2")?.textContent || "Roadmaps"
@@ -616,8 +627,10 @@ main.onclick = (e) => {
         ? saved().filter((x) => x !== id)
         : [...saved(), id];
     localStorage.setItem(saveKey(), JSON.stringify(next));
-    if (location.hash === "#learning") learning();
-    else s.setAttribute("aria-pressed", next.includes(id));
+    if (location.hash === "#learning") {
+      learning();
+      dashboard();
+    } else s.setAttribute("aria-pressed", next.includes(id));
   }
 };
 onkeydown = (e) => {
@@ -625,7 +638,9 @@ onkeydown = (e) => {
     e.key === "/" &&
     $(".search input") &&
     e.target.tagName !== "INPUT" &&
-    !modal.open
+    !modal.open &&
+    !document.querySelector("dialog[open]") &&
+    e.target.tagName !== "TEXTAREA"
   ) {
     e.preventDefault();
     $(".search input").focus();
@@ -641,5 +656,6 @@ session().then(() => {
   ready = true;
   if ($("#list") && ["", "#home", "#tracks"].includes(location.hash)) {
     results();
+    syncUtilities();
   } else render();
 });
