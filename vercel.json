@@ -1,5 +1,8 @@
 {
   "framework": null, "outputDirectory": "public",
+  "functions": {
+    "api/index.js": { "includeFiles": "public/access-header.jpg" }
+  },
   "rewrites": [
     {
       "source": "/api/(.*)",

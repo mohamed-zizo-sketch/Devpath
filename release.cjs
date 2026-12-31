@@ -52,6 +52,10 @@ async function build() {
     "public/index.html",
     "public/portfolio/index.html",
     "public/app.js",
+    "public/access.js",
+    "public/access.css",
+    "public/access-header.jpg",
+    "access-email.js",
     "public/data.js",
     "public/projects.js",
   ])

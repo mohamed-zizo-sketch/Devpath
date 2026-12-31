@@ -1,0 +1,881 @@
+body:has(.accessPage) > :is(header, footer) {
+  display: none;
+}
+.accessPage {
+  min-height: 100svh;
+  display: grid;
+  grid-template-columns: 50% 50%;
+  background: #090912;
+  color: #f5f5ff;
+}
+.accessPage .sky {
+  --dx: 0;
+  --dy: 0;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 50% 100%, #120f30 4%, transparent 40%),
+    radial-gradient(
+      ellipse at 53% 50%,
+      #6d38e0 0%,
+      #402294 33%,
+      transparent 63%
+    ),
+    radial-gradient(ellipse at 10% 45%, #1946b4, transparent 54%),
+    linear-gradient(155deg, #100e30 4%, #271457 56%, #381479 70%, #100e29 98%);
+  border-right: 1px solid #ffffff14;
+}
+.sky .brand,
+.exitAccess {
+  position: absolute;
+  z-index: 3;
+  top: clamp(22px, 4vh, 48px);
+  height: 44px;
+}
+.sky .brand {
+  left: clamp(28px, 4vw, 70px);
+  gap: 9px;
+  letter-spacing: -1.2px;
+  color: white;
+}
+.sky .brand img {
+  height: 40px;
+}
+.space,
+.stardust {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.space {
+  overflow: hidden;
+}
+.space:before,
+.space:after {
+  content: "";
+  position: absolute;
+  left: -36%;
+  width: 174%;
+  height: 59%;
+  top: 63%;
+  border-radius: 50%;
+  transform: rotate(-10deg);
+  box-shadow:
+    0 -2px 4px #9cfaff,
+    0 -9px 35px #36a8ff,
+    0 -26px 80px #5541fc,
+    inset 0 6px 42px #5081ff66;
+  background: linear-gradient(#27207096, #100e2a 53%);
+}
+.space:after {
+  transform: rotate(9deg);
+  top: 64%;
+  background: linear-gradient(#35216ea6, #100d2a 50%);
+  box-shadow:
+    0 -1px 2px #d994ff,
+    0 -10px 44px #a147e0a6,
+    inset 0 6px 60px #7630ed69;
+}
+.stardust {
+  z-index: 1;
+  mask-image: linear-gradient(black 60%, transparent 90%);
+}
+.stardust i {
+  position: absolute;
+  background: #fff;
+  width: var(--size);
+  height: var(--size);
+  box-shadow: 0 0 7px #c4c0ff;
+  border-radius: 100%;
+}
+.stardust i:nth-child(17n + 1) {
+  clip-path: polygon(
+    50% 0,
+    60% 38%,
+    100% 50%,
+    60% 62%,
+    50% 100%,
+    38% 62%,
+    0 50%,
+    38% 38%
+  );
+  background: #e3e3ff;
+  transform: scale(1.65);
+}
+.stardust i:nth-child(3n + 1) {
+  animation: twinkle 3.5s ease-in-out infinite alternate var(--delay);
+}
+.orbitSystem {
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  width: min(95%, 68vh, 690px);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  z-index: 2;
+}
+.pathGuide {
+  position: absolute;
+  left: 17%;
+  top: 17%;
+  width: 66%;
+  overflow: visible;
+  filter: drop-shadow(0 24px 20px #1d095e70);
+  animation: guideIn 0.86s cubic-bezier(0.21, 0.86, 0.31, 1.23) both;
+}
+.guideFloat {
+  animation: floatGuide 5.6s ease-in-out infinite;
+}
+.guideTilt {
+  transform-origin: 220px 200px;
+  transform: rotate(calc(-6deg + var(--dx) * 5deg));
+  transition: transform 0.6s ease-out;
+}
+.guideHead {
+  transform-origin: 220px 220px;
+  transform: translate(calc(var(--dx) * 5px), calc(var(--dy) * 6px));
+  transition: transform 0.4s ease-out;
+}
+.guideFace {
+  transform: translate(calc(var(--dx) * 17px), calc(var(--dy) * 12px));
+  transition: transform 0.18s ease-out;
+}
+.guideEyes {
+  transform-origin: 220px 156px;
+  animation: blinkGuide 5.4s infinite;
+}
+.mitten {
+  transition: transform 0.56s cubic-bezier(0.25, 0.95, 0.28, 1.26);
+}
+.mittA {
+  transform: translate(103px, 285px) rotate(-35deg) scale(0.83);
+}
+.mittB {
+  transform: translate(340px, 274px) rotate(36deg) scale(0.83);
+}
+.shy .mittA {
+  transform: translate(165px, 156px) rotate(-12deg) scale(1.04);
+}
+.shy .mittB {
+  transform: translate(279px, 156px) rotate(12deg) scale(1.04);
+}
+.shy .guideHead,
+.shy .guideFace {
+  transform: translateY(3px);
+}
+.shy .guideTilt {
+  transform: rotate(0);
+}
+.guideBody {
+  transform-origin: 220px 255px;
+  animation: guideSway 5.6s ease-in-out infinite;
+}
+.launchRing {
+  position: absolute;
+  width: 37%;
+  left: 31.5%;
+  top: 85%;
+  height: 5%;
+  border-radius: 50%;
+  border: 1px solid #a1a9ff;
+  box-shadow:
+    0 0 16px #785aff,
+    inset 0 0 16px #7a66ff;
+  background: radial-gradient(ellipse, #8e83ff80, transparent 70%);
+  animation: ringGlow 5.6s infinite ease-in-out;
+}
+.wideOrbit {
+  position: absolute;
+  left: 3%;
+  top: 32%;
+  width: 94%;
+  height: 33%;
+  border: 1px solid #bbc5ff66;
+  border-radius: 50%;
+  transform: rotate(-23deg);
+}
+.wideOrbit.outer {
+  transform: rotate(31deg);
+  border-color: #dfa4ff4d;
+  height: 46%;
+  top: 26%;
+  width: 105%;
+  left: -3%;
+}
+.wideOrbit:after,
+.wideOrbit:before {
+  content: "";
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  background: #bacbff;
+  border-radius: 50%;
+  box-shadow: 0 0 10px #8aceff;
+  top: 49%;
+  left: -4px;
+}
+.wideOrbit:before {
+  left: 70%;
+  top: 3%;
+  width: 6px;
+  height: 6px;
+}
+.orbitTile {
+  position: absolute;
+  border-radius: 27%;
+  border: 1.5px solid #faf4ff70;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(145deg, #9b73ffdb, #351d94e0);
+  box-shadow:
+    inset 0 2px 5px #fff4,
+    0 12px 31px #21105969;
+  animation: drift 6.4s ease-in-out infinite;
+  transition:
+    scale 0.55s,
+    box-shadow 0.55s;
+}
+.orbitTile svg {
+  width: 57%;
+  height: 57%;
+  stroke-width: 1.8;
+}
+.orbitTile.code {
+  left: 8%;
+  top: 24%;
+  width: 12%;
+  aspect-ratio: 1;
+  rotate: -15deg;
+  background: linear-gradient(145deg, #67cbff99, #2549d8d9);
+  color: #b2f6ff;
+}
+.orbitTile.data {
+  right: 7%;
+  top: 40%;
+  width: 10%;
+  aspect-ratio: 1;
+  rotate: 15deg;
+  animation-delay: -3.2s;
+  color: #f3caff;
+}
+.orbitTile.branch {
+  left: 13%;
+  top: 66%;
+  width: 9%;
+  aspect-ratio: 1;
+  rotate: 14deg;
+  animation-delay: -1.7s;
+  color: #e9daff;
+}
+.sky[data-frame="0"] .code,
+.sky[data-frame="1"] .branch,
+.sky[data-frame="2"] .data {
+  scale: 1.12;
+  box-shadow:
+    inset 0 2px 5px #fff5,
+    0 0 32px #a084ff99;
+}
+.planet,
+.moon {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at 66% 75%,
+    #402179 5%,
+    #7947d7 52%,
+    #ffbfff 84%
+  );
+  box-shadow:
+    0 0 24px #d06dff40,
+    inset 3px 3px 6px #ffe3ff80;
+}
+.planet {
+  width: 10%;
+  aspect-ratio: 1;
+  right: 14%;
+  top: 10%;
+  transform: rotate(-28deg);
+}
+.planet:after {
+  content: "";
+  position: absolute;
+  inset: 34% -35%;
+  border: 3px solid #d8b6ff;
+  border-top-color: transparent;
+  border-radius: 50%;
+  box-shadow: 0 3px 4px #dc9dff60;
+}
+.moon {
+  left: 1%;
+  top: 52%;
+  width: 3.8%;
+  aspect-ratio: 1;
+  background: radial-gradient(
+    ellipse at 66% 75%,
+    #4c2dd4,
+    #7597fa 54%,
+    #c2ffff 82%
+  );
+}
+.meteor {
+  position: absolute;
+  left: 43%;
+  top: 9%;
+  width: 130px;
+  height: 2px;
+  background: linear-gradient(90deg, white, transparent);
+  animation: meteor 7s ease-in-out infinite;
+}
+.sceneCopy {
+  position: absolute;
+  z-index: 2;
+  bottom: 5%;
+  text-align: center;
+  left: 6%;
+  width: 88%;
+}
+.slideText h3 {
+  font: 800 clamp(30px, 3.15vw, 56px)/1.12 Manrope;
+  letter-spacing: -0.052em;
+  color: white;
+  margin: 0;
+}
+.slideText p {
+  font: 450 clamp(15px, 1.15vw, 18px)/1.55 Inter;
+  color: #d2cef5;
+  max-width: 390px;
+  margin: 13px auto 4px;
+  text-wrap: balance;
+  min-height: 3.1em;
+}
+.slideText > * {
+  animation: accessIn 0.5s ease-out both;
+}
+.skyControls {
+  display: flex;
+  justify-content: center;
+}
+.skyControls button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+}
+.skyControls button:after {
+  content: "";
+  width: 25px;
+  height: 4px;
+  border-radius: 10px;
+  background: #ffffff38;
+  transition:
+    background 0.35s,
+    transform 0.35s;
+}
+.skyControls button[aria-pressed="true"]:after {
+  background: #d6caff;
+  transform: scaleX(1.4);
+  box-shadow: 0 0 11px #917cff;
+}
+.skyPause {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  right: 28px;
+  bottom: 5%;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid #ffffff35;
+  color: #e1dafa;
+  background: #0e0b2840;
+  z-index: 3;
+}
+.skyPause:hover {
+  background: #ffffff1f;
+}
+.accessMain {
+  display: grid;
+  align-content: center;
+  position: relative;
+  padding: 104px 36px 88px;
+  background: radial-gradient(ellipse at 75% 0, #19183255, transparent 70%);
+}
+.exitAccess {
+  right: clamp(28px, 4vw, 70px);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: #b8b6d2;
+}
+.exitAccess svg {
+  transition: transform 0.25s;
+}
+.exitAccess:hover svg {
+  transform: translateX(-4px);
+}
+.accessContent {
+  width: min(400px, 100%);
+  min-width: 0;
+  margin: auto;
+  overflow-wrap: anywhere;
+}
+.accessContent h2 {
+  font: 800 clamp(34px, 3.1vw, 46px)/1.18 Manrope;
+  letter-spacing: -0.05em;
+  display: block;
+  margin: 0 0 10px;
+}
+.accessContent h2 span {
+  color: #9a7aff;
+}
+.accessContent p {
+  color: #aeacc5;
+  line-height: 1.55;
+  margin: 0;
+  font-size: 15px;
+}
+.accessContent #googleAuth {
+  margin: 30px 0 0;
+  min-height: 40px;
+  align-items: center;
+  color: var(--text);
+  font-size: 14px;
+  display: flex;
+  justify-content: center;
+}
+.accessContent .authDivider {
+  margin: 24px 0;
+  color: #9693af;
+  font-size: 13px;
+  gap: 15px;
+}
+.accessContent form {
+  margin: 24px 0 0;
+  gap: 20px;
+}
+.accessContent form > p:first-child {
+  margin-top: 0;
+}
+.accessField {
+  min-width: 0;
+  display: grid;
+  gap: 9px;
+}
+.accessLabel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 14px;
+  font-weight: 550;
+  line-height: 1.35;
+}
+.accessContent a {
+  color: #b69cff;
+  font-weight: 600;
+}
+.accessContent a:hover {
+  text-decoration: underline;
+  color: #dacdff;
+}
+.accessLabel a {
+  font-size: 13px;
+  margin: -10px 0;
+  padding: 10px 0;
+}
+.entryField {
+  position: relative;
+  color: #9390b1;
+  transition: color 0.2s;
+}
+.entryField > svg {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  left: 16px;
+  pointer-events: none;
+}
+.entryField input {
+  width: 100%;
+  height: 53px;
+  padding: 0 14px 0 46px;
+  background: #141421;
+  border: 1px solid #323046;
+  border-radius: 12px;
+  color: #fafaff;
+  font: 400 16px Inter;
+  transition:
+    box-shadow 0.22s,
+    border-color 0.22s,
+    background 0.22s;
+}
+.entryField input::placeholder {
+  font-size: 15px;
+  color: #85839f;
+}
+.entryField input:hover {
+  border-color: #575273;
+}
+.entryField input:focus {
+  outline: none;
+  border-color: #a690ff;
+  background: #181728;
+  box-shadow: 0 0 0 4px #9268ff22;
+}
+.entryField:focus-within {
+  color: #bbacff;
+}
+.entryField.passwordBox input {
+  padding-right: 49px;
+}
+.entryField.passwordBox button {
+  min-width: 44px;
+  color: #a09cb9;
+}
+.entryField.passwordBox button:hover {
+  color: white;
+}
+.accessContent button.primary {
+  margin-top: 5px;
+  min-height: 53px;
+  justify-content: center;
+  font: 650 16px Inter;
+  transition:
+    transform 0.2s,
+    box-shadow 0.25s;
+  position: relative;
+  overflow: hidden;
+}
+.accessContent button.primary:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-120%);
+  background: linear-gradient(
+    110deg,
+    transparent 30%,
+    #ffffff35,
+    transparent 68%
+  );
+  transition: transform 0.63s;
+}
+.accessContent button.primary:hover:before {
+  transform: translateX(120%);
+}
+.accessContent button.primary:active {
+  transform: scale(0.98);
+}
+.accessContent button.primary svg {
+  transition: transform 0.25s;
+}
+.accessContent button.primary:hover svg {
+  transform: translateX(5px);
+}
+.accessContent [aria-busy="true"] button.primary svg {
+  display: none;
+}
+.accessContent [aria-busy="true"] button.primary:after {
+  content: "";
+  width: 16px;
+  height: 16px;
+  border: 2px solid #fff6;
+  border-top-color: white;
+  border-radius: 50%;
+  animation: accessSpin 0.65s linear infinite;
+}
+.accessContent [role="status"]:not(:empty),
+.capsHint {
+  font: 500 14px/1.55 Inter;
+  color: #ffd591;
+  margin: 16px 0 0;
+}
+.accessContent [role="status"].sent {
+  color: #82f4d6;
+}
+.accessContent [role="status"].failed {
+  color: #ffa8c0;
+  animation: nudge 0.35s;
+}
+.accessSwitch,
+.accessSwitch p {
+  margin: 26px 0 0;
+  text-align: center;
+  color: #adabc5;
+  font-size: 14px;
+}
+.accessSwitch a {
+  display: inline-block;
+  padding: 12px 0;
+  margin: -12px 0 -12px 3px;
+}
+.accessMeta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  position: absolute;
+  left: 0;
+  bottom: 18px;
+  right: 0;
+  font-size: 13px;
+  color: #9996b0;
+}
+.accessMeta a {
+  padding: 14px 3px;
+}
+.accessMeta i {
+  background: #59546c;
+  border-radius: 50%;
+  width: 3px;
+  height: 3px;
+}
+.accessContent > :is(h2, p, form, .accessSwitch) {
+  animation: accessIn 0.48s ease-out backwards;
+}
+.accessContent form {
+  animation-delay: 0.09s;
+}
+.accessContent .accessSwitch {
+  animation-delay: 0.14s;
+}
+.sky.still * {
+  animation: none !important;
+  transition: none !important;
+}
+.sky.still .guideTilt,
+.sky.still .guideHead,
+.sky.still .guideFace {
+  transform: none;
+}
+@keyframes accessIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+@keyframes guideIn {
+  from {
+    opacity: 0;
+    transform: translateY(70px) scale(0.75) rotate(13deg);
+  }
+}
+@keyframes floatGuide {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-15px);
+  }
+}
+@keyframes guideSway {
+  50% {
+    transform: rotate(6deg);
+  }
+}
+@keyframes blinkGuide {
+  0%,
+  43%,
+  47%,
+  100% {
+    transform: scaleY(1);
+  }
+  45% {
+    transform: scaleY(0.08);
+  }
+}
+@keyframes ringGlow {
+  50% {
+    opacity: 0.55;
+    transform: scale(0.82);
+  }
+}
+@keyframes drift {
+  50% {
+    translate: calc(var(--dx) * -6px) -13px;
+    rotate: -2deg;
+  }
+}
+@keyframes twinkle {
+  to {
+    opacity: 0.19;
+  }
+}
+@keyframes meteor {
+  0%,
+  70% {
+    opacity: 0;
+    transform: rotate(-30deg) translateX(60%);
+  }
+  75% {
+    opacity: 0.85;
+  }
+  89%,
+  100% {
+    opacity: 0;
+    transform: rotate(-30deg) translateX(-270%);
+  }
+}
+@keyframes accessSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes nudge {
+  25%,
+  75% {
+    transform: translateX(-3px);
+  }
+  50% {
+    transform: translateX(3px);
+  }
+}
+@media (max-height: 780px) and (min-width: 861px) {
+  .accessMain {
+    padding-block: 78px 62px;
+  }
+  .accessMeta {
+    bottom: 4px;
+  }
+  .exitAccess,
+  .sky .brand {
+    top: 16px;
+  }
+  .sceneCopy {
+    bottom: 3%;
+  }
+  .orbitSystem {
+    top: 40%;
+    width: min(88%, 64vh);
+  }
+  .skyPause {
+    bottom: 3%;
+  }
+}
+@media (max-width: 860px) {
+  .accessPage {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: clamp(148px, 24svh, 230px) auto;
+    position: relative;
+  }
+  .sky .brand {
+    font-size: 20px;
+    gap: 5px;
+    top: 10px;
+    left: 18px;
+    letter-spacing: -0.8px;
+  }
+  .sky .brand img {
+    width: 30px;
+  }
+  .skyPause {
+    right: 15px;
+    top: 10px;
+    border: 0;
+  }
+  .sceneCopy,
+  .exitAccess {
+    display: none;
+  }
+  .accessPage .sky {
+    border: 0;
+    background: radial-gradient(
+      ellipse at 50% 70%,
+      #4227a3,
+      #170f3b 48%,
+      #0c0b1c 85%
+    );
+  }
+  .sky:after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: 30%;
+    background: linear-gradient(transparent, #090912);
+    z-index: 3;
+    pointer-events: none;
+  }
+  .space:before,
+  .space:after {
+    display: none;
+  }
+  .orbitSystem {
+    height: 128%;
+    width: auto;
+    top: 58%;
+  }
+  .orbitTile.code {
+    top: 33%;
+    left: 2%;
+  }
+  .orbitTile.branch {
+    left: 1%;
+  }
+  .orbitTile.data {
+    right: 0;
+  }
+  .planet {
+    right: 10%;
+    top: 20%;
+  }
+  .accessMain {
+    padding: 9px 24px 0;
+    align-content: start;
+    background: none;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .accessContent h2 {
+    text-align: center;
+    font-size: 32px;
+    margin-bottom: 5px;
+  }
+  .accessContent > p {
+    text-align: center;
+    font-size: 14px;
+  }
+  .accessContent #googleAuth {
+    margin-top: 20px;
+  }
+  .accessContent .authDivider {
+    margin: 18px 0;
+  }
+  .accessContent form {
+    margin-top: 18px;
+    gap: 16px;
+  }
+  .accessSwitch,
+  .accessSwitch p {
+    margin-top: 22px;
+  }
+  .accessMeta {
+    position: static;
+    margin: 14px auto 8px;
+  }
+}
+@media (max-width: 370px) {
+  .sky .brand {
+    font-size: 17px;
+    left: 11px;
+  }
+  .accessMain {
+    padding-inline: 17px;
+  }
+  .accessContent h2 {
+    font-size: 28px;
+  }
+  .sky .brand img {
+    width: 24px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .accessPage *,
+  .accessPage *:before,
+  .accessPage *:after {
+    animation: none !important;
+    transition: none !important;
+  }
+  .skyPause {
+    display: none;
+  }
+}

@@ -388,7 +388,14 @@ const email = field("Email", "email", "email"),
   newPassword = field("New password · 12+ characters", "new", "password"),
   password = field("Password", "password", "password");
 function form(title, html, action, submit, after = "", provider = false) {
-  main.innerHTML = `<section class="narrow form">${back}<div class="panel"><h2>${title}</h2>${provider && config.google ? '<div id="googleAuth"></div><div class="authDivider">or use email</div>' : ""}<form>${html}<button class="btn primary" type="submit">${action} ${icon("arrow-right")}</button></form><div role="status" aria-live="polite"></div>${after}</div></section>`;
+  const access =
+    provider || title === "Set your password" || title === "Keep your progress";
+  if (access) {
+    dispose?.();
+    main.innerHTML = accessForm(title, html, action, after, provider);
+    dispose = animateAccess(main.querySelector(".accessPage"));
+  } else
+    main.innerHTML = `<section class="narrow form">${back}<div class="panel"><h2>${title}</h2><form>${html}<button class="btn primary" type="submit">${action} ${icon("arrow-right")}</button></form><div role="status" aria-live="polite"></div>${after}</div></section>`;
   const formEl = main.querySelector("form"),
     msg = main.querySelector("[role=status]");
   const button = formEl.querySelector("[type=submit]");
@@ -419,8 +426,10 @@ function form(title, html, action, submit, after = "", provider = false) {
         );
     }
   }
+  if (access) dressFields(formEl);
   if (unavailable) {
     button.disabled = true;
+    formEl.onsubmit = (e) => e.preventDefault();
     msg.textContent =
       "Account services are unavailable. Reload to retry or continue learning as a guest.";
     return;
@@ -430,13 +439,18 @@ function form(title, html, action, submit, after = "", provider = false) {
     e.preventDefault();
     if (button.disabled) return;
     button.disabled = true;
+    formEl.setAttribute("aria-busy", "true");
+    msg.classList.remove("sent", "failed");
     msg.textContent = "Please wait…";
     try {
       msg.textContent =
         (await submit(Object.fromEntries(new FormData(e.target)))) || "";
+      if (access && msg.textContent) msg.classList.add("sent");
     } catch (e) {
+      msg.classList.add("failed");
       msg.textContent = e.message;
     } finally {
+      formEl.removeAttribute("aria-busy");
       button.disabled = false;
     }
   };
@@ -561,7 +575,7 @@ async function googleLogin(link = false) {
           ? "signup_with"
           : "signin_with",
       width: Math.max(200, Math.min(400, target.clientWidth)),
-      shape: "pill",
+      shape: "rectangular",
     });
   } catch (error) {
     msg.textContent = error.message;
@@ -616,12 +630,15 @@ function accountPage(page, token) {
   if (page === "finish")
     return form(
       "Set your password",
-      field("Name for new account", "name", "text", false) + newPassword,
-      "Continue",
+      (location.hash.endsWith("/reset")
+        ? ""
+        : field("Name (optional)", "name", "text", false)) + newPassword,
+      location.hash.endsWith("/reset") ? "Save new password" : "Continue",
       async (b) => {
         await api("finish", { token, name: b.name, password: b.new });
         await enter();
       },
+      `<a href="${location.hash.endsWith("/reset") ? "#forgot" : "#register"}">Request a new link</a>`,
     );
   if ((page === "email" || page === "forgot") && !config.mail) {
     main.innerHTML = `<section class="narrow form">${back}<div class="panel"><h2>Recover your account</h2>
@@ -634,8 +651,8 @@ function accountPage(page, token) {
   if (page === "email" || page === "forgot" || (page === "register" && !user))
     return form(
       page === "register" ? "Create account" : "Reset password",
-      "<p>Get a private link to continue by email.</p>" + email,
-      "Send link",
+      email,
+      page === "register" ? "Send confirmation email" : "Send reset link",
       async (b) => {
         await api("email", { ...b, reset: page !== "register" });
         return page === "register"

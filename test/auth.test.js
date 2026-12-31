@@ -84,6 +84,7 @@ test("legacy login, authorization, progress, Google linking and reset", async (t
     ["ai", "vision"],
   );
   await post("email", { email }).expect(200);
+  checkEmail(sent, true);
   const token = sent.text.match(/finish\/([a-f0-9]+)/)[1];
   await post("finish", { token, password: "another password" }).expect(200);
   await post("finish", { token, password }).expect(401);
@@ -129,6 +130,7 @@ test("new Google account and first email registration are isolated", async (t) =
   await post(a, "google", { credential }).expect(200);
   await post(a, "progress", { id: "ai", n: 3, done: true }).expect(200);
   await post(b, "email", { email: "second@example.com" }).expect(200);
+  checkEmail(sent, false);
   const token = sent.text.match(/finish\/([a-f0-9]+)/)[1];
   await post(b, "finish", {
     token,
@@ -181,6 +183,21 @@ test("new Google account and first email registration are isolated", async (t) =
   await pg.exec(require("fs").readFileSync("postgres.sql", "utf8"));
   assert.equal((await db.query("SELECT * FROM users")).length, 2);
 });
+function checkEmail(sent, reset) {
+  const url = sent.text.match(/https?:\/\/[^\s]+/)[0];
+  assert.ok(url.endsWith("/reset") === reset);
+  assert.ok(sent.html.includes('href="' + url + '"'));
+  assert.match(
+    sent.subject,
+    reset ? /Reset your DevPath password/ : /Confirm your DevPath email/,
+  );
+  assert.match(sent.html, reset ? />Reset password&/ : />Confirm email&/);
+  assert.match(sent.html, /Expires in 15 minutes/);
+  assert.ok(!sent.html.replace(/<[^>]+>/g, "").includes(url));
+  assert.ok(sent.html.includes('src="cid:' + sent.attachments[0].cid + '"'));
+  assert.equal(sent.attachments[0].contentType, "image/jpeg");
+  assert.ok(sent.attachments[0].content.length > 1000);
+}
 test("every track has a unique project and every phase has credited video", () => {
   const projects = require("../public/projects");
   assert.equal(new Set(tracks.map((t) => projects[t.id][0])).size, 32);

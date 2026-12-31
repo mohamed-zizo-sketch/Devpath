@@ -6,6 +6,7 @@ const { OAuth2Client } = require("google-auth-library");
 const { rateLimit } = require("express-rate-limit");
 const { connect, adapter, postgres } = require("./db");
 const tracks = require("./public/catalog");
+const { accessEmail } = require("./access-email");
 const env = process.env,
   port = env.PORT || 3000;
 const rand = () => crypto.randomBytes(32).toString("hex");
@@ -394,15 +395,7 @@ function createApp(
     await mail.sendMail({
       from: env.MAIL_FROM,
       to: { address: email },
-      subject: "DevPath account access",
-      text:
-        "Use this private link within 15 minutes to " +
-        (u ? "reset your password" : "finish registration") +
-        ": " +
-        origin +
-        "/#finish/" +
-        token +
-        "\nIgnore this email if you did not request access.",
+      ...accessEmail(origin, token, !!u),
     });
     return { ok: true };
   });
