@@ -388,7 +388,7 @@ const email = field("Email", "email", "email"),
   newPassword = field("New password · 12+ characters", "new", "password"),
   password = field("Password", "password", "password");
 function form(title, html, action, submit, after = "", provider = false) {
-  main.innerHTML = `<section class="narrow form">${back}<div class="panel"><h2>${title}</h2>${provider && config.google ? '<div id="google"></div><div class="authDivider">or use email</div>' : ""}<form>${html}<button class="btn primary" type="submit">${action} ${icon("arrow-right")}</button></form><div role="status" aria-live="polite"></div>${after}</div></section>`;
+  main.innerHTML = `<section class="narrow form">${back}<div class="panel"><h2>${title}</h2>${provider && config.google ? '<div id="googleAuth"></div><div class="authDivider">or use email</div>' : ""}<form>${html}<button class="btn primary" type="submit">${action} ${icon("arrow-right")}</button></form><div role="status" aria-live="polite"></div>${after}</div></section>`;
   const formEl = main.querySelector("form"),
     msg = main.querySelector("[role=status]");
   const button = formEl.querySelector("[type=submit]");
@@ -453,7 +453,7 @@ async function enter() {
 }
 let googleScript;
 async function googleLogin(link = false) {
-  const target = $("#google"),
+  const target = $("#googleAuth"),
     msg = main.querySelector("[role=status]");
   if (!config.google || !target) return;
   target.textContent = "Loading Google…";
@@ -483,7 +483,7 @@ async function googleLogin(link = false) {
       }));
     if (!target.isConnected) return;
     target.replaceChildren();
-    google.accounts.id.initialize({
+    window.google.accounts.id.initialize({
       client_id: config.google,
       nonce,
       callback: async ({ credential }) => {
@@ -528,7 +528,7 @@ async function googleLogin(link = false) {
         }
       },
     });
-    google.accounts.id.renderButton(target, {
+    window.google.accounts.id.renderButton(target, {
       theme: "outline",
       size: "large",
       text: link
@@ -601,7 +601,7 @@ function accountPage(page, token) {
     );
   if ((page === "email" || page === "forgot") && !config.mail) {
     main.innerHTML = `<section class="narrow form">${back}<div class="panel"><h2>Recover your account</h2>
-    ${config.google ? '<p>Continue with the same Google account. For an existing Gmail or Google Workspace address, confirm the connection to keep your progress.</p><div id="google"></div>' : ""}
+    ${config.google ? '<p>Continue with the same Google account. For an existing Gmail or Google Workspace address, confirm the connection to keep your progress.</p><div id="googleAuth"></div>' : ""}
     <div role="status"></div><p>Email reset is currently unavailable. If you signed up on an older version, try the original device. A guest profile stays on that device.</p>
     <p><a href="#contact">Contact support</a> · <a href="#login">Back to sign in</a></p></div></section>`;
     googleLogin();
@@ -631,7 +631,7 @@ function accountPage(page, token) {
         await session();
         return "Profile updated.";
       },
-      `<p><a href="#password">Change password</a>${config.mail ? ' · <a href="#email">Reset by email</a>' : ""}</p>${user.linked ? "Google connected" : !config.google ? "" : `<h3>Link Google</h3><label>Current password<input type="password" autocomplete="current-password" id="linkPwd"></label><div id="google"></div>`}
+      `<p><a href="#password">Change password</a>${config.mail ? ' · <a href="#email">Reset by email</a>' : ""}</p>${user.linked ? "Google connected" : !config.google ? "" : `<h3>Link Google</h3><label>Current password<input type="password" autocomplete="current-password" id="linkPwd"></label><div id="googleAuth"></div>`}
   <p>${user.role === "admin" ? '<a href="#admin">Admin dashboard</a>' : ""}</p><button class="btn" id="logout">Sign out</button>`,
     );
     main.querySelector("input[name=name]").value = user.name;

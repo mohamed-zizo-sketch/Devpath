@@ -619,11 +619,11 @@ textarea {
   min-height: 95px;
   resize: vertical;
 }
-#google,
+#googleAuth,
 [role="status"]:not(:empty) {
   margin: 20px 0;
 }
-#google {
+#googleAuth {
   display: grid;
   justify-content: center;
 }
