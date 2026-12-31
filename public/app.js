@@ -493,6 +493,7 @@ async function googleLogin(link = false) {
   const target = $("#googleAuth"),
     msg = main.querySelector("[role=status]");
   if (!config.google || !target) return;
+  let stopSizing;
   // Never carry a consumed, expired or guest challenge into another session.
   if (
     googlePrompt &&
@@ -503,6 +504,7 @@ async function googleLogin(link = false) {
   }
   target.textContent = "Loading Google…";
   const retry = () => {
+    stopSizing?.();
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "btn";
@@ -566,17 +568,45 @@ async function googleLogin(link = false) {
         retry();
       }
     };
-    window.google.accounts.id.renderButton(target, {
-      theme: "outline",
-      size: "large",
-      text: link
-        ? "continue_with"
-        : location.hash === "#register"
-          ? "signup_with"
-          : "signin_with",
-      width: Math.max(200, Math.min(400, target.clientWidth)),
-      shape: "rectangular",
-    });
+    // Google fixes the iframe width at render time. Reuse the same sign-in
+    // challenge and redraw only the button when its container changes width.
+    let width, timer;
+    const draw = () => {
+      const next = Math.max(200, Math.min(400, target.clientWidth));
+      if (!target.isConnected || next === width || target.dataset.busy) return;
+      width = next;
+      target.replaceChildren();
+      window.google.accounts.id.renderButton(target, {
+        theme: "outline",
+        size: "large",
+        locale: "en",
+        text: link
+          ? "continue_with"
+          : location.hash === "#register"
+            ? "signup_with"
+            : "signin_with",
+        width,
+        shape: "rectangular",
+      });
+    };
+    draw();
+    if (target.closest(".accessContent")) {
+      const resize = new ResizeObserver(() => {
+        clearTimeout(timer);
+        timer = setTimeout(draw, 120);
+      });
+      resize.observe(target);
+      const cleanup = dispose;
+      dispose = () => {
+        stopSizing?.();
+        cleanup?.();
+      };
+      stopSizing = () => {
+        resize.disconnect();
+        clearTimeout(timer);
+        dispose = cleanup;
+      };
+    }
   } catch (error) {
     msg.textContent = error.message;
     retry();

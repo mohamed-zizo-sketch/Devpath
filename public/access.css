@@ -396,6 +396,7 @@ body:has(.accessPage) > :is(header, footer) {
 }
 .accessMain {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-content: center;
   position: relative;
   padding: 104px 36px 88px;
@@ -437,6 +438,7 @@ body:has(.accessPage) > :is(header, footer) {
   font-size: 15px;
 }
 .accessContent #googleAuth {
+  color-scheme: light;
   margin: 30px 0 0;
   min-height: 40px;
   align-items: center;
